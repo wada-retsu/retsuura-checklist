@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>れつうらチェックリスト</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="れつうらチェックリスト">
+<meta name="theme-color" content="#f7f5f0">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{ --bg:#f7f5f0; --card:#fff; --ink:#22252a; --sub:#6b7280; --line:#e7e2d9; --acc:#2f7d5b; --teal:#4E9A94; --warn:#d97706; --bad:#dc2626; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; background:var(--bg); color:var(--ink); overflow-x:hidden; }
+  header{ position:sticky; top:0; background:var(--bg); padding:12px 16px 8px; display:flex; align-items:center; justify-content:space-between; z-index:5; }
+  header h1{ font-size:17px; margin:0; }
+  header button{ border:1px solid var(--line); background:var(--card); border-radius:8px; padding:6px 10px; font-size:13px; }
+  main{ padding:4px 16px 96px; max-width:560px; margin:0 auto; }
+  .card{ background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin:10px 0; }
+  .row{ display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+  .big{ font-size:28px; font-weight:700; }
+  .num{ font-variant-numeric:tabular-nums; }
+  .sub{ color:var(--sub); font-size:12px; }
+  .bar{ height:10px; background:#eee9df; border-radius:99px; overflow:hidden; margin:8px 0 2px; }
+  .bar > div{ height:100%; background:var(--teal); border-radius:99px; transition:width .25s; }
+  .bar.full > div{ background:var(--acc); }
+  .daybar{ display:flex; align-items:center; justify-content:space-between; margin:6px 2px; gap:8px; }
+  .daybar button{ border:1px solid var(--line); background:var(--card); border-radius:8px; padding:6px 12px; font-size:14px; }
+  .daybar b{ font-size:16px; text-align:center; }
+  nav{ position:fixed; left:0; right:0; bottom:0; background:var(--card); border-top:1px solid var(--line); display:flex; padding-bottom:env(safe-area-inset-bottom); z-index:5; }
+  nav button{ flex:1; border:0; background:none; padding:12px 0; font-size:14px; color:var(--sub); }
+  nav button.on{ color:var(--ink); font-weight:700; }
+  label{ display:block; font-size:13px; color:var(--sub); margin:12px 0 4px; }
+  input, textarea{ width:100%; font-size:16px; padding:10px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); }
+  textarea{ min-height:64px; resize:vertical; }
+  .primary{ width:100%; margin-top:14px; padding:13px 0; border:0; border-radius:12px; background:var(--acc); color:#fff; font-size:16px; font-weight:700; }
+  .secondary{ width:100%; margin-top:10px; padding:11px 0; border:1px solid var(--line); border-radius:12px; background:#fff; color:var(--ink); font-size:15px; }
+  .hidden{ display:none; }
+  .center{ max-width:360px; margin:12vh auto 0; padding:0 16px; }
+  .err{ color:var(--bad); font-size:13px; min-height:18px; }
+  .okmsg{ color:var(--acc); font-size:13px; min-height:18px; }
+  .sect{ font-size:13px; color:var(--sub); margin:16px 2px 4px; font-weight:700; }
+  .checkrow{ display:flex; align-items:center; gap:12px; padding:13px 2px; border-bottom:1px solid var(--line); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .checkrow:last-child{ border-bottom:0; }
+  .box{ flex:none; width:28px; height:28px; border:2px solid var(--line); border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:18px; color:#fff; background:#fff; }
+  .checkrow.done .box{ background:var(--teal); border-color:var(--teal); }
+  .checkrow .label{ flex:1; font-size:16px; }
+  .checkrow.done .label{ color:var(--sub); }
+  .checkrow .time{ font-size:12px; color:var(--sub); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .histrow{ display:flex; justify-content:space-between; align-items:center; gap:8px; padding:12px 2px; border-bottom:1px solid var(--line); cursor:pointer; }
+  .histrow:last-child{ border-bottom:0; }
+</style>
+</head>
+<body>
+
+<div id="loginView" class="center hidden">
+  <h1 style="font-size:20px;">れつうらチェックリスト</h1>
+  <p class="sub">ログインしてください</p>
+  <label>メールアドレス</label>
+  <input id="loginEmail" type="email" autocomplete="username">
+  <label>パスワード</label>
+  <input id="loginPassword" type="password" autocomplete="current-password">
+  <p class="err" id="loginErr"></p>
+  <button class="primary" id="loginBtn">ログイン</button>
+</div>
+
+<div id="passwordView" class="center hidden">
+  <h1 style="font-size:20px;">パスワードの設定</h1>
+  <p class="sub">このアプリで使うパスワードを決めてください</p>
+  <label>新しいパスワード</label>
+  <input id="newPassword" type="password" autocomplete="new-password">
+  <p class="err" id="pwErr"></p>
+  <button class="primary" id="pwBtn">設定する</button>
+</div>
+
+<div id="appView" class="hidden">
+  <header>
+    <h1>れつうらチェックリスト</h1>
+    <button id="logoutBtn">ログアウト</button>
+  </header>
+  <main>
+    <div class="daybar">
+      <button id="prevDay">← 前日</button>
+      <b id="dateLabel"></b>
+      <button id="nextDay">翌日 →</button>
+    </div>
+    <div style="text-align:center;" class="hidden" id="todayBtnWrap"><button id="todayBtn" style="border:1px solid var(--line); background:var(--card); border-radius:8px; padding:6px 14px; font-size:13px;">今日に戻る</button></div>
+
+    <section id="tab-check">
+      <div class="card" id="progressCard"></div>
+      <div id="checklistBody"></div>
+      <p class="err" id="checkErr"></p>
+
+      <div class="sect">創作</div>
+      <div class="card">
+        <div class="checkrow" id="mangaRow">
+          <div class="box" id="mangaBox"></div>
+          <div class="label">漫画</div>
+          <div class="time" id="mangaTime"></div>
+        </div>
+        <label>今日の漫画の進み具合</label>
+        <input id="mangaNote" type="text" placeholder="例：ネーム 3ページ">
+        <p class="okmsg" id="mangaMsg"></p>
+        <button class="secondary" id="mangaSaveBtn" style="margin-top:2px;">進み具合を保存</button>
+      </div>
+
+      <div class="sect">メモ</div>
+      <div class="card">
+        <textarea id="dayMemo" placeholder="その日のメモ（自由）"></textarea>
+        <p class="okmsg" id="memoMsg"></p>
+        <button class="secondary" id="memoSaveBtn" style="margin-top:2px;">メモを保存</button>
+      </div>
+    </section>
+
+    <section id="tab-history" class="hidden">
+      <div class="card">
+        <div class="row"><span><b>直近14日</b></span><span class="sub">タップでその日へ</span></div>
+        <div id="historyBody" style="margin-top:6px;"></div>
+      </div>
+    </section>
+  </main>
+  <nav>
+    <button data-tab="check" class="on">チェック</button>
+    <button data-tab="history">履歴</button>
+  </nav>
+</div>
+
+<script>
+const SUPABASE_URL = "https://dylfcivhonwjtfpdeosb.supabase.co";
+const SUPABASE_KEY = "sb_publishable_X5vgbL_gbAT8Vg1RBMdk6Q_SWp8CXLw";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const SECTIONS = [
+  { name: "朝", items: [
+    ["sleep","睡眠"],["radio","ラジオ体操"],["run","ランニング"],["muscle","筋トレ"],["water","白湯"],
+    ["protein","プロテイン"],["breakfast","朝ご飯"],["med_morning","朝の薬"],["skincare","スキンケア"],["teeth","歯磨き"]
+  ]},
+  { name: "日中", items: [
+    ["duolingo","Duolingo"],["bowel","便"],["meditation","瞑想"],["med_noon","昼の薬"]
+  ]},
+  { name: "夜", items: [
+    ["med_night","夜の薬"],["bath","風呂"],["nightcare","夜ケア"],["dishes","洗い物"],["diary","日記"],["study","勉強"]
+  ]}
+];
+const ALL_KEYS = SECTIONS.flatMap(s => s.items.map(i => i[0]));
+const TOTAL = ALL_KEYS.length; // 20
+const WEEK = ["日","月","火","水","木","金","土"];
+
+const $ = id => document.getElementById(id);
+let viewDate = startOfDay(new Date());
+let checks = {}; // item_key -> row
+let dayRow = null;
+let currentUserLabel = "";
+
+function startOfDay(d){ const x = new Date(d); x.setHours(0,0,0,0); return x; }
+function fmtDate(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function dateLabel(d){ return (d.getMonth()+1)+"月"+d.getDate()+"日（"+WEEK[d.getDay()]+"）"; }
+function isToday(d){ return fmtDate(d) === fmtDate(new Date()); }
+function fmtTime(ts){ if(!ts) return ""; const d = new Date(ts); return d.getHours()+":"+String(d.getMinutes()).padStart(2,"0"); }
+function shiftDay(d, n){ const x = new Date(d); x.setDate(x.getDate()+n); return x; }
+
+async function loadDay(){
+  const ds = fmtDate(viewDate);
+  checks = {}; dayRow = null;
+  const c = await sb.from("daily_checks").select("*").eq("date", ds);
+  if(!c.error && c.data) c.data.forEach(r => { checks[r.item_key] = r; });
+  else if(c.error) $("checkErr").textContent = "読み込みに失敗しました：" + c.error.message;
+  const d = await sb.from("checklist_days").select("*").eq("date", ds).maybeSingle();
+  if(!d.error && d.data) dayRow = d.data;
+  render();
+}
+
+function doneCount(){ return ALL_KEYS.filter(k => checks[k] && checks[k].done).length; }
+
+function render(){
+  $("dateLabel").textContent = dateLabel(viewDate) + (isToday(viewDate) ? "" : "");
+  $("todayBtnWrap").classList.toggle("hidden", isToday(viewDate));
+  const n = doneCount();
+  const pct = Math.round(n / TOTAL * 100);
+  $("progressCard").innerHTML =
+    `<div class="row"><span>${isToday(viewDate) ? "今日の達成" : dateLabel(viewDate)+"の達成"}</span><span class="num"><span class="big">${n} / ${TOTAL}</span> <span class="sub">${pct}%</span></span></div>` +
+    `<div class="bar${n===TOTAL ? " full" : ""}"><div style="width:${pct}%"></div></div>` +
+    (n===TOTAL ? `<div style="color:var(--acc); font-weight:700; margin-top:6px;">全部できた！🎉</div>` : `<div class="sub">あと ${TOTAL-n} 個</div>`);
+
+  $("checklistBody").innerHTML = SECTIONS.map(sec =>
+    `<div class="sect">${sec.name}</div><div class="card" style="margin-top:4px;">` +
+    sec.items.map(([key,label]) => {
+      const r = checks[key];
+      const done = !!(r && r.done);
+      return `<div class="checkrow${done ? " done" : ""}" data-key="${key}">
+        <div class="box">${done ? "✓" : ""}</div>
+        <div class="label">${label}</div>
+        <div class="time">${done && r.done_at ? fmtTime(r.done_at) : ""}</div>
+      </div>`;
+    }).join("") + `</div>`
+  ).join("");
+  document.querySelectorAll(".checkrow[data-key]").forEach(el =>
+    el.addEventListener("click", () => toggleItem(el.dataset.key)));
+
+  const m = checks["manga"];
+  const mDone = !!(m && m.done);
+  $("mangaRow").classList.toggle("done", mDone);
+  $("mangaBox").textContent = mDone ? "✓" : "";
+  $("mangaRow").style.cssText = mDone ? "" : "";
+  // reuse .checkrow.done styling for the box
+  $("mangaBox").style.background = mDone ? "var(--teal)" : "#fff";
+  $("mangaBox").style.borderColor = mDone ? "var(--teal)" : "var(--line)";
+  $("mangaTime").textContent = mDone && m.done_at ? fmtTime(m.done_at) : "";
+  $("mangaNote").value = dayRow && dayRow.manga_note ? dayRow.manga_note : "";
+  $("dayMemo").value = dayRow && dayRow.memo ? dayRow.memo : "";
+}
+
+async function toggleItem(key){
+  const ds = fmtDate(viewDate);
+  const cur = checks[key];
+  const done = !(cur && cur.done);
+  const row = {
+    date: ds, item_key: key, done: done,
+    done_at: done ? new Date().toISOString() : null,
+    updated_by: currentUserLabel || null
+  };
+  // optimistic
+  checks[key] = row;
+  if(key === "manga") renderMangaOnly(); else render();
+  $("checkErr").textContent = "";
+  const res = await sb.from("daily_checks").upsert(row, { onConflict: "date,item_key" });
+  if(res.error){
+    // revert by reloading the truth
+    $("checkErr").textContent = "保存できませんでした：" + res.error.message;
+    await loadDay();
+  }
+}
+function renderMangaOnly(){ render(); }
+
+async function saveDayFields(){
+  const ds = fmtDate(viewDate);
+  const row = {
+    date: ds,
+    manga_note: $("mangaNote").value.trim() || null,
+    memo: $("dayMemo").value.trim() || null,
+    updated_by: currentUserLabel || null,
+    updated_at: new Date().toISOString()
+  };
+  const res = await sb.from("checklist_days").upsert(row, { onConflict: "date" });
+  return res;
+}
+
+async function loadHistory(){
+  const today = startOfDay(new Date());
+  const from = fmtDate(shiftDay(today, -13));
+  const to = fmtDate(today);
+  const c = await sb.from("daily_checks").select("*").gte("date", from).lte("date", to);
+  const byDate = {};
+  if(!c.error && c.data) c.data.forEach(r => { (byDate[r.date] = byDate[r.date] || {})[r.item_key] = r; });
+  const rows = [];
+  for(let i = 0; i < 14; i++){
+    const d = shiftDay(today, -i);
+    const ds = fmtDate(d);
+    const dayChecks = byDate[ds] || {};
+    const n = ALL_KEYS.filter(k => dayChecks[k] && dayChecks[k].done).length;
+    const manga = !!(dayChecks["manga"] && dayChecks["manga"].done);
+    rows.push(`<div class="histrow" data-date="${ds}">
+      <span>${dateLabel(d)}${i===0 ? ' <span class="sub">今日</span>' : ""}</span>
+      <span class="num"><b>${n} / ${TOTAL}</b>${manga ? ' <span style="color:var(--acc);">漫画 ✓</span>' : ""}</span>
+    </div>`);
+  }
+  $("historyBody").innerHTML = rows.join("");
+  document.querySelectorAll(".histrow").forEach(el => el.addEventListener("click", () => {
+    const [y,m,dd] = el.dataset.date.split("-").map(Number);
+    viewDate = new Date(y, m-1, dd);
+    showTab("check");
+    loadDay();
+  }));
+}
+
+function showTab(name){
+  ["check","history"].forEach(n => $("tab-"+n).classList.toggle("hidden", n !== name));
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
+  if(name === "history") loadHistory();
+}
+
+async function init(){
+  document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
+  $("prevDay").addEventListener("click", () => { viewDate = shiftDay(viewDate, -1); loadDay(); });
+  $("nextDay").addEventListener("click", () => { viewDate = shiftDay(viewDate, 1); loadDay(); });
+  $("todayBtn").addEventListener("click", () => { viewDate = startOfDay(new Date()); loadDay(); });
+  $("mangaRow").addEventListener("click", () => toggleItem("manga"));
+  $("mangaSaveBtn").addEventListener("click", async () => {
+    $("mangaMsg").textContent = "";
+    const res = await saveDayFields();
+    if(res.error){ $("checkErr").textContent = "保存できませんでした：" + res.error.message; return; }
+    $("mangaMsg").textContent = "保存しました";
+    const d = await sb.from("checklist_days").select("*").eq("date", fmtDate(viewDate)).maybeSingle();
+    if(!d.error) dayRow = d.data;
+  });
+  $("mangaNote").addEventListener("blur", async () => {
+    const cur = dayRow && dayRow.manga_note ? dayRow.manga_note : "";
+    if($("mangaNote").value.trim() === cur) return;
+    const res = await saveDayFields();
+    if(!res.error) $("mangaMsg").textContent = "保存しました";
+  });
+  $("memoSaveBtn").addEventListener("click", async () => {
+    $("memoMsg").textContent = "";
+    const res = await saveDayFields();
+    if(res.error){ $("checkErr").textContent = "保存できませんでした：" + res.error.message; return; }
+    $("memoMsg").textContent = "保存しました";
+    const d = await sb.from("checklist_days").select("*").eq("date", fmtDate(viewDate)).maybeSingle();
+    if(!d.error) dayRow = d.data;
+  });
+  $("loginBtn").addEventListener("click", async () => {
+    $("loginErr").textContent = "";
+    const { error } = await sb.auth.signInWithPassword({ email: $("loginEmail").value.trim(), password: $("loginPassword").value });
+    if(error){ $("loginErr").textContent = "ログインできませんでした。メールとパスワードを確認してください"; return; }
+    await boot();
+  });
+  $("logoutBtn").addEventListener("click", async () => { await sb.auth.signOut(); location.reload(); });
+  $("pwBtn").addEventListener("click", async () => {
+    const pw = $("newPassword").value;
+    if(!pw || pw.length < 6){ $("pwErr").textContent = "6文字以上で入力してください"; return; }
+    const { error } = await sb.auth.updateUser({ password: pw });
+    if(error){ $("pwErr").textContent = "設定できませんでした：" + error.message; return; }
+    history.replaceState(null, "", location.pathname);
+    $("passwordView").classList.add("hidden");
+    await boot();
+  });
+  const hashType = new URLSearchParams(location.hash.slice(1)).get("type");
+  const { data } = await sb.auth.getSession();
+  if(data.session && (hashType === "invite" || hashType === "recovery")){
+    setUserLabel(data.session);
+    $("passwordView").classList.remove("hidden");
+  }
+  else if(data.session){ setUserLabel(data.session); await boot(); }
+  else $("loginView").classList.remove("hidden");
+}
+
+function setUserLabel(session){
+  const email = (session && session.user && session.user.email) || "";
+  const prefix = email.split("@")[0] || "";
+  // Known couple accounts map to short labels when inferable; otherwise keep the email prefix.
+  if(/retsu/i.test(prefix)) currentUserLabel = "retsu";
+  else if(/urara/i.test(prefix)) currentUserLabel = "urara";
+  else currentUserLabel = prefix || email;
+}
+
+async function boot(){
+  $("loginView").classList.add("hidden");
+  $("appView").classList.remove("hidden");
+  const { data } = await sb.auth.getSession();
+  if(data.session) setUserLabel(data.session);
+  await loadDay();
+}
+
+init();
+</script>
+</body>
+</html>
