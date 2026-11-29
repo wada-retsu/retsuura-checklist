@@ -48,6 +48,37 @@ RLS は有効化し、authenticated ユーザーに全操作を許可するポ�
 2. このリポジトリの GitHub Pages を有効化する（main ブランチ / root）
 3. Supabase の Auth URL Configuration に、このアプリの URL `https://wada-retsu.github.io/retsuura-checklist/` を Redirect URL として追加する（招待・パスワード再設定リンクの着地点のため）
 
+## 通知（Web Push）
+
+毎晩、その日の達成数（x / 20）を、登録した全端末にプッシュ通知で送ります。
+
+### 仕組み
+
+- GitHub Actions（`.github/workflows/nightly-push.yml`）が15分おきに `notify/send.js` を実行します
+- `send.js` は Supabase の `checklist_settings` を読み、設定した時刻（JST）まで最大16分待機してから、その日の `daily_checks` を数えて `push_subscriptions` の全端末へ送信します
+  - すでに当日分を送信済み（`last_notified_date` が今日）なら送りません
+  - 設定時刻を20分以上過ぎていたら送りません（遅れての誤送信防止）
+  - 購読が1件もない場合は送信済みにしません
+  - 404/410 が返った購読（無効になった端末）は自動で削除します
+- リポジトリの Secrets に `SUPABASE_SERVICE_KEY` と `VAPID_PRIVATE_KEY` が必要です（管理側で設定。フロントエンドには公開鍵だけを埋め込んでいます）
+
+### 受け取り方（端末ごと）
+
+1. アプリをホーム画面に追加して、ホーム画面のアイコンから開きます（iPhone の Safari タブでは通知が使えません）
+2. ログイン後、「通知」カードの「通知をONにする」を押して、通知を許可します
+3. その端末が `push_subscriptions` に登録され、両方の端末に同じ通知が届くようになります
+
+### 時刻とON／OFF
+
+- 「通知」カードの「夜の通知」で、ON／OFF と通知する時刻を変えられます
+- この設定は2人で共有です（`checklist_settings` の id=1 の1行）。どちらが変えても両方に反映されます
+
+### 関連ファイル
+
+- `sw.js` — プッシュを受けて通知を表示し、タップでアプリを開く Service Worker
+- `manifest.json` / `icon-192.png` / `icon-512.png` / `apple-touch-icon.png` — ホーム画面追加用
+- `notify/send.js` / `notify/package.json` — 送信用スクリプト（web-push 使用）
+
 ## アイコンについて
 
-家計簿アプリの apple-touch-icon はバイナリのため、このリポジトリには含めていません（アイコンなしでも動作します）。
+ティール（#4E9A94）の角丸四角に白いチェックマークのシンプルなアイコンを同梱しています（`icon-192.png` / `icon-512.png` / `apple-touch-icon.png`）。

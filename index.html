@@ -7,6 +7,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="れつうらチェックリスト">
 <meta name="theme-color" content="#f7f5f0">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root{ --bg:#f7f5f0; --card:#fff; --ink:#22252a; --sub:#6b7280; --line:#e7e2d9; --acc:#2f7d5b; --teal:#4E9A94; --warn:#d97706; --bad:#dc2626; }
@@ -49,6 +52,10 @@
   .checkrow .time{ font-size:12px; color:var(--sub); font-variant-numeric:tabular-nums; white-space:nowrap; }
   .histrow{ display:flex; justify-content:space-between; align-items:center; gap:8px; padding:12px 2px; border-bottom:1px solid var(--line); cursor:pointer; }
   .histrow:last-child{ border-bottom:0; }
+  input[type="time"]{ width:auto; }
+  input[type="checkbox"].toggle{ width:22px; height:22px; margin:0; accent-color:var(--teal); flex:none; }
+  .switchrow{ display:flex; align-items:center; gap:8px; font-size:15px; color:var(--ink); margin:0; }
+  .divider{ border-top:1px solid var(--line); margin:14px 0 2px; }
 </style>
 </head>
 <body>
@@ -110,6 +117,23 @@
         <p class="okmsg" id="memoMsg"></p>
         <button class="secondary" id="memoSaveBtn" style="margin-top:2px;">メモを保存</button>
       </div>
+
+      <div class="sect">通知</div>
+      <div class="card">
+        <div class="row"><span><b>この端末への通知</b></span><span class="sub" id="pushStatus">確認中…</span></div>
+        <p class="sub" id="pushGuide" style="margin:6px 0 0;">通知を受け取りたい端末ごとに、ここでONにしてください</p>
+        <p class="err" id="pushErr"></p>
+        <button class="secondary" id="pushBtn" style="margin-top:2px;">通知をONにする</button>
+        <div class="divider"></div>
+        <div class="row" style="align-items:center;">
+          <span><b>夜の通知</b></span>
+          <label class="switchrow"><input type="checkbox" class="toggle" id="notifyEnabled" checked><span id="notifyEnabledLabel">ON</span></label>
+        </div>
+        <label>通知する時刻</label>
+        <input type="time" id="notifyTime" value="21:30">
+        <p class="okmsg" id="notifyMsg"></p>
+        <p class="sub" style="margin:0;">時刻とON／OFFは、2人で共有の設定です（どちらが変えても両方に反映されます）</p>
+      </div>
     </section>
 
     <section id="tab-history" class="hidden">
@@ -129,6 +153,7 @@
 const SUPABASE_URL = "https://dylfcivhonwjtfpdeosb.supabase.co";
 const SUPABASE_KEY = "sb_publishable_X5vgbL_gbAT8Vg1RBMdk6Q_SWp8CXLw";
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const VAPID_PUBLIC_KEY = "BKGUjGjXca5YHxLC7KCdziYNC-qEr08smPqIDmAVOCLyQgpYg_GizgAZGm7zCv1uJxhBukhgEqvNGOw2H9GjLEo";
 
 const SECTIONS = [
   { name: "朝", items: [
@@ -273,6 +298,119 @@ async function loadHistory(){
   }));
 }
 
+// ---- Web Push ----
+let swRegistration = null;
+
+function urlBase64ToUint8Array(base64String){
+  const padding = "=".repeat((4 - base64String.length % 4) % 4);
+  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const rawData = atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for(let i = 0; i < rawData.length; i++) outputArray[i] = rawData.charCodeAt(i);
+  return outputArray;
+}
+
+async function registerServiceWorker(){
+  if(!("serviceWorker" in navigator)) return null;
+  try {
+    swRegistration = await navigator.serviceWorker.register("sw.js");
+    return swRegistration;
+  } catch(e){
+    return null;
+  }
+}
+
+async function updatePushStatus(){
+  const status = $("pushStatus"), btn = $("pushBtn"), guide = $("pushGuide");
+  if(!("Notification" in window) || !("PushManager" in window) || !("serviceWorker" in navigator)){
+    status.textContent = "この開き方では使えません";
+    guide.textContent = "iPhoneでは、ホーム画面に追加したアプリから開いてね（Safariのタブでは通知が使えません）";
+    btn.disabled = true;
+    btn.style.opacity = "0.5";
+    return;
+  }
+  if(!swRegistration) await registerServiceWorker();
+  if(!swRegistration){ status.textContent = "登録に失敗しました"; return; }
+  try {
+    const sub = await swRegistration.pushManager.getSubscription();
+    if(sub){
+      status.textContent = "通知ON済み（この端末）";
+      btn.disabled = true;
+      btn.textContent = "通知ON済み（この端末）";
+      btn.style.opacity = "0.5";
+    } else if(Notification.permission === "denied"){
+      status.textContent = "通知がブロックされています";
+      guide.textContent = "端末の設定で、このアプリの通知を許可してね";
+      btn.disabled = true;
+      btn.style.opacity = "0.5";
+    } else {
+      status.textContent = "まだONになっていません";
+      btn.disabled = false;
+      btn.textContent = "通知をONにする";
+      btn.style.opacity = "";
+    }
+  } catch(e){
+    status.textContent = "状態を確認できませんでした";
+  }
+}
+
+async function enablePush(){
+  $("pushErr").textContent = "";
+  if(!("Notification" in window) || !("PushManager" in window)){
+    $("pushGuide").textContent = "ホーム画面に追加したアプリから開いてね（Safariのタブでは通知が使えません）";
+    return;
+  }
+  try {
+    const permission = await Notification.requestPermission();
+    if(permission !== "granted"){
+      $("pushErr").textContent = "通知が許可されませんでした。端末の設定を確認してください";
+      await updatePushStatus();
+      return;
+    }
+    if(!swRegistration) await registerServiceWorker();
+    const reg = swRegistration || await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+    });
+    const j = sub.toJSON();
+    const row = {
+      endpoint: j.endpoint,
+      p256dh: j.keys && j.keys.p256dh,
+      auth: j.keys && j.keys.auth,
+      label: currentUserLabel || null
+    };
+    if(!row.endpoint || !row.p256dh || !row.auth) throw new Error("subscription keys missing");
+    const res = await sb.from("push_subscriptions").upsert(row, { onConflict: "endpoint" });
+    if(res.error) throw res.error;
+    await updatePushStatus();
+  } catch(e){
+    $("pushErr").textContent = "通知をONにできませんでした：" + (e && e.message ? e.message : e);
+  }
+}
+
+// ---- 夜の通知の設定（2人で共有） ----
+async function loadNotifySettings(){
+  const res = await sb.from("checklist_settings").select("*").eq("id", 1).maybeSingle();
+  if(res.error || !res.data) return; // テーブル未作成などでは既定値（ON / 21:30）のまま
+  $("notifyEnabled").checked = !!res.data.notify_enabled;
+  $("notifyEnabledLabel").textContent = res.data.notify_enabled ? "ON" : "OFF";
+  if(res.data.notify_time) $("notifyTime").value = String(res.data.notify_time).slice(0, 5);
+}
+
+async function saveNotifySettings(){
+  $("notifyMsg").textContent = "";
+  $("notifyEnabledLabel").textContent = $("notifyEnabled").checked ? "ON" : "OFF";
+  const row = {
+    id: 1,
+    notify_enabled: $("notifyEnabled").checked,
+    notify_time: $("notifyTime").value || "21:30"
+  };
+  const res = await sb.from("checklist_settings").upsert(row, { onConflict: "id" });
+  if(res.error){ $("notifyMsg").textContent = "設定を保存できませんでした：" + res.error.message; return; }
+  $("notifyMsg").textContent = "設定を保存しました";
+}
+
 function showTab(name){
   ["check","history"].forEach(n => $("tab-"+n).classList.toggle("hidden", n !== name));
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
@@ -280,6 +418,10 @@ function showTab(name){
 }
 
 async function init(){
+  registerServiceWorker();
+  $("pushBtn").addEventListener("click", enablePush);
+  $("notifyEnabled").addEventListener("change", saveNotifySettings);
+  $("notifyTime").addEventListener("change", saveNotifySettings);
   document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
   $("prevDay").addEventListener("click", () => { viewDate = shiftDay(viewDate, -1); loadDay(); });
   $("nextDay").addEventListener("click", () => { viewDate = shiftDay(viewDate, 1); loadDay(); });
@@ -348,6 +490,8 @@ async function boot(){
   const { data } = await sb.auth.getSession();
   if(data.session) setUserLabel(data.session);
   await loadDay();
+  await loadNotifySettings();
+  await updatePushStatus();
 }
 
 init();
