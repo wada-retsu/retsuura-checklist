@@ -4,16 +4,25 @@ const localTime=x=>x?new Date(x).toLocaleTimeString('ja-JP',{timeZone:'Asia/Toky
 const lines=items=>items.map(([label,x])=>`<div class="histrow"><span style="flex-shrink:0">${label}</span><b style="text-align:right;white-space:pre-line">${x}</b></div>`).join('')
 async function snapshot(d,k){
  const art=k==='art'
- let r,notice='未同期'
+ const days=range(monday(d),7)
+ let rows=[],r,notice='未同期'
  try{
- r=await read(sb.from(art?'creation_daily':'health_daily').select('*').eq('date',fmtDate(d)).maybeSingle())
+ if(art)r=await read(sb.from('creation_daily').select('*').eq('date',fmtDate(d)).maybeSingle())
+ else{
+ rows=await read(sb.from('health_daily').select('*').gte('date',days[0]).lte('date',days[6]))
+ r=rows.find(row=>row.date===fmtDate(d))
+ }
  if(r)notice='最終同期 '+new Date(r.synced_at).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'})
  }catch{notice='取得できません。通信・追加SQLを確認してください'}
  r=r||{}
  const footer=`<p class="sub">${art?'ノルマ表 / 統合記録':'Apple Health / Muse'}　${notice}<br>— はデータなし</p><button class="secondary" data-action="retry">再読み込み</button>`
- if(k==='move')return card(`<h3>移動距離</h3><div class="flex"><div>ランニング<br><b class="big">${value(r.run_km)}</b> km</div><div>ウォーキング<br><b class="big">${value(r.walk_km)}</b> km</div></div>`,'hero')+
+ const week=days.map(day=>rows.find(row=>row.date===day))
+ if(k==='move')return weekCalendar(d,week.map(row=>row?.run_km),'ランニング','km')+card(`<h3>移動距離</h3><div class="flex"><div>ランニング<br><b class="big">${value(r.run_km)}</b> km</div><div>ウォーキング<br><b class="big">${value(r.walk_km)}</b> km</div></div>`,'hero')+
  card(lines([['歩数',value(r.steps,' 歩')],['平均心拍',value(r.avg_bpm,' bpm')],['場所',value(r.location_label)]]))+footer
- if(k==='sleep')return card(`<h3>睡眠時間 • 起床日で集計</h3>${r.sleep_min==null?'<b class="big">—</b>':meter(r.sleep_min,420,'分')+'<p>'+duration(r.sleep_min)+(r.sleep_min<420?'　あと '+(420-r.sleep_min)+' 分':'　7時間以上')+'</p>'}`,'hero')+
+ if(k==='sleep')return weekCalendar(d,week.map(row=>{
+ const n=row?.sleep_min
+ return n==null?null:Math.floor(n/60)+':'+String(n%60).padStart(2,'0')
+ }),'睡眠','時:分')+card(`<h3>睡眠時間 • 起床日で集計</h3>${r.sleep_min==null?'<b class="big">—</b>':meter(r.sleep_min,420,'分')+'<p>'+duration(r.sleep_min)+(r.sleep_min<420?'　あと '+(420-r.sleep_min)+' 分':'　7時間以上')+'</p>'}`,'hero')+
  card(`<h3>目標　22:30 〜 6:00 • 7時間で達成</h3>`+lines([['入眠',localTime(r.asleep_at)],['起床',localTime(r.woke_at)]]))+footer
  const remain=r.pages_goal!=null&&r.pages_done!=null?Math.max(0,r.pages_goal-r.pages_done):null
  const debt=r.planned_pages!=null&&r.pages_done!=null?Math.max(0,r.planned_pages-r.pages_done):null

@@ -1,4 +1,4 @@
-﻿const escapeText=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
+const escapeText=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const nutrients={kcal:'熱量 kcal',protein:'タンパク質 g',fat:'脂質 g',carbs:'炭水化物 g'}
 const nutrition=r=>`<div class="flex">${Object.entries(nutrients).map(([k,t])=>field(k,t,r[k],0)).join('')}</div>`
 const photos=()=>sb.storage.from('checklist-meals')
@@ -11,13 +11,17 @@ extensions.food=async d=>{
  const {data}=await photos().createSignedUrl(r.photo,3600)
  photo=data?`<img alt="食事の写真" src="${escapeText(data.signedUrl)}">`:'<p>写真を取得できません</p>'
  }
- return card(`<div class="row"><b>#${escapeText(r.tag)}</b>${escapeText(r.at_time.slice(0,5))}</div>${photo}<p>${escapeText(r.note)}</p>
+ return card(`<div class="row"><b>${tagsOf(r).map(t=>'#'+escapeText(t)).join(' ')}</b>${escapeText(r.at_time.slice(0,5))}</div>${photo}<p>${escapeText(r.note)}</p>
  <p>${r.kcal??'—'} kcal　P ${r.protein??'—'} / F ${r.fat??'—'} / C ${r.carbs??'—'} g</p>
  <details><summary>推定値を入力・修正</summary><form data-kind="meal"><input type="hidden" name="id" value="${r.id}">${nutrition(r)}<button class="primary">推定値を保存</button></form></details>`)
  }))
- return card(`<h3>エネルギー</h3>${meter(sum(meals,'kcal'),goal,'kcal')}<h3 style="margin-top:18px">タンパク質</h3>${meter(sum(meals,'protein'),a,'g')}<p class="sub">栄養はうららが写真から入力する推定値です。未入力分は合計に含みません。未入力 ${meals.filter(r=>r.kcal==null||r.protein==null).length} 件</p>`)+
+ return card('<details class="tagSearch"><summary>タグで検索・絞り込み</summary><section></section></details>')+
+ card(`<h3>エネルギー</h3>${meter(sum(meals,'kcal'),goal,'kcal')}<h3 style="margin-top:18px">タンパク質</h3>${meter(sum(meals,'protein'),a,'g')}<p class="sub">栄養はうららが写真から入力する推定値です。未入力分は合計に含みません。未入力 ${meals.filter(r=>r.kcal==null||r.protein==null).length} 件</p>`)+
  card(`<details ${meals.length?'':'open'}><summary>＋ 食事を記録</summary><form data-kind="meal">
- <div class="flex"><label>時刻<input required name="at_time" type="time" value="${new Date().toTimeString().slice(0,5)}"></label><label>タグ<select name="tag">${['朝食','昼食','夕食','間食','補食'].map(x=>`<option value="${x}">#${x}</option>`).join('')}</select></label></div>
+ <label>時刻<input required name="at_time" type="time" value="${new Date().toTimeString().slice(0,5)}"></label>
+ <input type="hidden" name="tag"><p class="sub">タグ（複数選択可）</p>
+ <div class="chips">${tagList([...new Set([...mealTags,...meals.flatMap(tagsOf)])])}</div>
+ <div class="newTag"><input class="customTag" aria-label="新しいタグ" maxlength="40" placeholder="新しいタグ"><button type="button" class="small addTag">＋ 追加</button></div>
  <label>写真<input type="file" name="file" accept="image/*"></label>
  <label>メニュー<input name="note" maxlength="500" placeholder="例　鮭おにぎり、卵焼き"></label>
  <details><summary>栄養の推定値（あとから入力可）</summary>${nutrition({})}</details>
@@ -41,3 +45,82 @@ async function saveMeal({id,file,...values}){
  }
  await read(sb.from('meal_logs').insert(values))
 }
+const mealTags='寝る 起きた 料理 外食 朝食 昼食 夕食 買い飯 弁当 さたくま お菓子作り うらら お菓子 実家 間食 運動 ルーティン TODO 日常 AI日記 予定 パキちゃん 補食'.split(' ')
+const tagsOf=r=>r.tag.split('\n').filter(Boolean)
+const chip=(tag,on=false)=>`<button type="button" class="chip" aria-pressed="${on}" data-tag="${escapeText(tag)}">#${escapeText(tag)}</button>`
+const tagList=tags=>tags.map(t=>chip(t)).join('')
+function addTag(form){
+ const input=form.querySelector('.customTag')
+ const tag=input.value.trim().replace(/^#+/,'').trim()
+ if(!tag)return
+ const existing=[...form.querySelectorAll('.chip')].find(b=>b.dataset.tag===tag)
+ if(existing)existing.setAttribute('aria-pressed','true')
+ else form.querySelector('.chips').insertAdjacentHTML('beforeend',chip(tag,true))
+ input.value=''
+}
+panel.addEventListener('keydown',e=>{
+ if(e.target.matches('.customTag')&&e.key==='Enter'&&!e.isComposing){
+ e.preventDefault()
+ addTag(e.target.form)
+ }
+})
+panel.addEventListener('click',e=>{
+ const b=e.target.closest('button')
+ if(!b)return
+ if(b.matches('.addTag'))addTag(b.form)
+ if(b.matches('.chip'))b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true')
+},true)
+const selectedTags=el=>[...el.querySelectorAll('.chip[aria-pressed=true]')].map(b=>b.dataset.tag)
+panel.addEventListener('submit',e=>{
+ const form=e.target
+ if(!form.querySelector('.customTag'))return
+ addTag(form)
+ const tags=selectedTags(form)
+ if(!tags.length){
+ e.preventDefault()
+ e.stopImmediatePropagation()
+ alert('タグを1つ以上選んでください')
+ return
+ }
+ form.elements.tag.value=tags.join('\n')
+},true)
+
+// Load history only when the search is opened. Keep the daily totals independent.
+panel.addEventListener('toggle',async e=>{
+ const box=e.target
+ if(!box.matches('.tagSearch')||!box.open||box.dataset.loaded)return
+ box.dataset.loaded='1'
+ const body=box.querySelector('section')
+ body.textContent='読み込み中…'
+ const rows=[]
+ try{
+ for(let i=0;;i+=500){
+ const page=await read(sb.from('meal_logs').select('id,date,at_time,tag,note').order('date',{ascending:false}).order('at_time',{ascending:false}).order('id').range(i,i+499))
+ if(!box.isConnected)return
+ rows.push(...page)
+ if(page.length<500)break
+ }
+ }catch{
+ delete box.dataset.loaded
+ body.textContent='取得できません。開き直して再試行してください。'
+ return
+ }
+ const tags=[...new Set([...mealTags,...rows.flatMap(tagsOf)])]
+ body.innerHTML=`<p class="sub">全期間 ・ 選んだタグをすべて含む記録</p><div class="chips">${tagList(tags)}</div><div class="results"></div>`
+ const picker=panel.querySelector('form .chips')
+ for(const t of tags.slice(mealTags.length)){
+ if(![...picker.children].some(b=>b.dataset.tag===t))picker.insertAdjacentHTML('beforeend',chip(t))
+ }
+ let limit=20
+ box.addEventListener('click',event=>{
+ const b=event.target
+ if(!b.matches('.chip,.more,.clearTags'))return
+ if(b.matches('.clearTags'))box.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed','false'))
+ limit=b.matches('.more')?limit+20:20
+ const chosen=selectedTags(box)
+ const hits=rows.filter(r=>chosen.every(t=>tagsOf(r).includes(t)))
+ body.querySelector('.results').innerHTML=chosen.length?`<div class="row"><b>${hits.length} 件</b><button class="small clearTags">解除</button></div>`+
+ hits.slice(0,limit).map(r=>`<button class="hit" data-day="${r.date}">${r.date}　${r.at_time.slice(0,5)}<br>${escapeText(r.note)} <span class="sub">${escapeText(tagsOf(r).map(t=>'#'+t).join(' '))}</span></button>`).join('')+
+ (hits.length>limit?'<button class="secondary more">さらに表示</button>':''):''
+ })
+},true)

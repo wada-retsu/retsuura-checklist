@@ -27,3 +27,33 @@ main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 button{cursor:pointer}
 #life select{padding:10px;background:white;border:1px solid var(--line);border-radius:10px;width:100%;font-size:16px}
 #modes.hidden{display:none}
+
+:root{color-scheme:dark;--bg:#0b0d10;--card:#181c21;--ink:#f3f6fa;--sub:#b2bcc8;--line:#353e48;--acc:#77e5bb;--teal:#56c9b4;--warn:#ffc161;--bad:#ff9097}
+button{color:var(--ink)}
+input,textarea,.secondary,.box,.scroll th:first-child{background:var(--bg)}
+.primary,.checkrow.done .box,#mangaBox{color:#08241e}
+.bar,#modes,.scroll th,.scroll td{background:#293039}
+nav button.on,#modes .active,.flex button,.small{background:#193b34;color:var(--acc)}
+#modes button{color:var(--sub)}
+.scroll .yes{background:#216450}
+.hero{background:linear-gradient(120deg,#142b37,#17212b);color:#e0f6ff;border-color:#294653}
+.hero .bar div{background:#69ccec}
+.calendarCard{padding:13px 9px}
+.calendarCard .row{padding:0 4px;font-size:14px}
+.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin-top:12px}
+.calendar button{background:#232930;border:0;border-radius:10px;padding:8px 0;color:var(--sub);font-size:12px;font-variant-numeric:tabular-nums}
+.calendar strong{display:block;font-size:17px;color:var(--ink);margin:5px 0}
+.calendar span{color:#96ddfa;font-weight:600}
+.calendarCard>.sub{margin:10px 4px 0}
+.calendar [aria-pressed=true],.chip[aria-pressed=true]{background:var(--acc);color:#08241e}
+.calendar [aria-pressed=true] *{color:inherit}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}
+.chip{font-size:13px;padding:8px 11px;border-radius:24px;background:#272f39;border:1px solid var(--line);max-width:100%;overflow-wrap:anywhere}
+.newTag{display:flex;gap:8px}
+.newTag input{min-width:0;flex:1}
+.newTag button,.results button.small{flex:none;padding:8px 14px}
+.hit{display:block;background:none;border:0;border-top:1px solid var(--line);text-align:left;width:100%;padding:12px 0;line-height:1.7;overflow-wrap:anywhere}
+.results .row{margin:12px 0}
+.volume{display:flex;align-items:end;margin:6px auto;width:12px;height:34px;background:#101a2355;border-radius:4px;overflow:hidden}
+.volume i{background:#69ccec;width:100%;border-radius:4px}
+[aria-pressed=true] .volume i{background:#125848}

@@ -1,4 +1,4 @@
-﻿const tabs={check:'習慣',food:'食事',water:'水',move:'運動',sleep:'睡眠',art:'創作'}
+const tabs={check:'習慣',food:'食事',water:'水',move:'運動',sleep:'睡眠',art:'創作'}
 const modes={check:'チェック',week:'週',month:'月',history:'履歴'}
 let active='check',version=0
 const panel=$('life')
@@ -73,11 +73,26 @@ async function waterView(d){
  const day=rows.filter(r=>r.date===ds),total=sum(day,'ml')
  const amounts=days.map(x=>sum(rows.filter(r=>r.date===x),'ml'))
  const recorded=amounts.filter(Boolean)
- return card(meter(total,goal,'ml')+`<p>${total>=goal?'目標に届きました':'あと '+(goal-total)+' ml'}</p><div class="flex">${[a,b].map(n=>`<button data-action="drink" data-ml="${n}">＋ ${n} ml</button>`).join('')}</div>`,'hero')+
- card(`<h3>今週の水分量 • ${days[0].slice(5)} 〜 ${days[6].slice(5)}</h3>連続 ${streak(d,x=>rows.some(r=>r.date===x))} 日　記録日平均 ${Math.round(recorded.reduce((a,b)=>a+b,0)/(recorded.length||1))} ml<div class="week">${amounts.map((n,i)=>`<div>${n}<i style="height:${Math.max(2,90*n/Math.max(goal,...amounts))}px"></i>${'月火水木金土日'[i]}</div>`).join('')}</div>`)+
+ return weekCalendar(d,amounts,"水分量","ml",`連続 ${streak(d,x=>rows.some(r=>r.date===x))} 日　記録日平均 ${Math.round(recorded.reduce((a,b)=>a+b,0)/(recorded.length||1))} ml`)+
+ card(meter(total,goal,'ml')+`<p>${total>=goal?'目標に届きました':'あと '+(goal-total)+' ml'}</p><div class="flex">${[a,b].map(n=>`<button data-action="drink" data-ml="${n}">＋ ${n} ml</button>`).join('')}</div>`,'hero')+
  settings('water',field('goal','目標 ml',goal)+field('a','カップ 1 • ml',a)+field('b','カップ 2 • ml',b))+
  card(`<h3>記録 • ${day.length} 回</h3>`+day.map(r=>`<div class="histrow">${fmtTime(r.created_at)}　${r.ml} ml<button class="small" style="flex:none" data-action="undo" data-id="${r.id}">取り消す</button></div>`).join(''))
 }
+
+function weekCalendar(d,values,title,unit,caption=''){
+ const days=range(monday(d),7)
+ return card(`<div class="row"><b>${title}（${unit}）</b><span class="sub">${days[0].slice(5)} 〜 ${days[6].slice(5)}</span></div>
+ <div class="calendar">${days.map((x,i)=>`<button data-day="${x}" aria-pressed="${x===fmtDate(d)}">
+ ${'月火水木金土日'[i]}<strong>${Number(x.slice(-2))}</strong>${unit==='ml'?`<i class="volume"><i style="height:${100*values[i]/Math.max(1,...values)}%"></i></i>`:''}<span>${escapeText(values[i]??'—')}</span></button>`).join('')}</div>
+ ${caption?'<div class="sub">'+caption+'</div>':''}`,'calendarCard')
+}
+panel.addEventListener('click',e=>{
+ const day=e.target.closest('[data-day]')?.dataset.day
+ if(!day)return
+ viewDate=new Date(day+'T00:00:00')
+ window.scrollTo(0,0)
+ loadDay()
+})
 const extensions={},actions={
  drink:b=>read(sb.from('water_logs').insert({date:fmtDate(viewDate),ml:+b.dataset.ml})),
  undo:b=>read(sb.from('water_logs').delete().eq('id',b.dataset.id).select().single()),

@@ -6,13 +6,13 @@
 <title>れつうらチェックリスト</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="れつうらチェックリスト">
-<meta name="theme-color" content="#f7f5f0">
-<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b0d10">
+<link rel="manifest" href="manifest.json?v=261216b">
 <link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <link rel="icon" type="image/png" href="icon-192-v2.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-  :root{ --bg:#f7f5f0; --card:#fff; --ink:#22252a; --sub:#6b7280; --line:#e7e2d9; --acc:#2f7d5b; --teal:#4E9A94; --warn:#d97706; --bad:#dc2626; }
+  :root{ --bg:#0b0d10; --card:#fff; --ink:#22252a; --sub:#6b7280; --line:#e7e2d9; --acc:#2f7d5b; --teal:#4E9A94; --warn:#d97706; --bad:#dc2626; }
   *{ box-sizing:border-box; }
   body{ margin:0; font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; background:var(--bg); color:var(--ink); overflow-x:hidden; }
   header{ position:sticky; top:0; background:var(--bg); padding:12px 16px 8px; display:flex; align-items:center; justify-content:space-between; z-index:5; }
@@ -57,7 +57,7 @@
   .switchrow{ display:flex; align-items:center; gap:8px; font-size:15px; color:var(--ink); margin:0; }
   .divider{ border-top:1px solid var(--line); margin:14px 0 2px; }
 </style>
-<link rel="stylesheet" href="life.css">
+<link rel="stylesheet" href="life.css?v=261216b">
 </head>
 <body>
 
@@ -232,7 +232,7 @@ function render(){
   $("mangaBox").textContent = mDone ? "✓" : "";
   $("mangaRow").style.cssText = mDone ? "" : "";
   // reuse .checkrow.done styling for the box
-  $("mangaBox").style.background = mDone ? "var(--teal)" : "#fff";
+  $("mangaBox").style.background = mDone ? "var(--teal)" : "var(--card)";
   $("mangaBox").style.borderColor = mDone ? "var(--teal)" : "var(--line)";
   $("mangaTime").textContent = mDone && m.done_at ? fmtTime(m.done_at) : "";
   $("mangaNote").value = dayRow && dayRow.manga_note ? dayRow.manga_note : "";
@@ -500,9 +500,9 @@ async function boot(){
 }
 
 </script>
-<script src="life.js"></script>
-<script src="food.js"></script>
-<script src='sync.js'></script>
+<script src="life.js?v=261216b"></script>
+<script src="food.js?v=261216b"></script>
+<script src='sync.js?v=261216b'></script>
 <script>init()</script>
 </body>
 </html>
