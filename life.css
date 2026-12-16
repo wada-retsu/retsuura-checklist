@@ -26,3 +26,4 @@ nav button.on{color:var(--acc);background:#ecf6ef;border-radius:14px}
 main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 button{cursor:pointer}
 #life select{padding:10px;background:white;border:1px solid var(--line);border-radius:10px;width:100%;font-size:16px}
+#modes.hidden{display:none}
