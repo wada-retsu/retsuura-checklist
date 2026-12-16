@@ -57,6 +57,7 @@
   .switchrow{ display:flex; align-items:center; gap:8px; font-size:15px; color:var(--ink); margin:0; }
   .divider{ border-top:1px solid var(--line); margin:14px 0 2px; }
 </style>
+<link rel="stylesheet" href="life.css">
 </head>
 <body>
 
@@ -93,7 +94,7 @@
     </div>
     <div style="text-align:center;" class="hidden" id="todayBtnWrap"><button id="todayBtn" style="border:1px solid var(--line); background:var(--card); border-radius:8px; padding:6px 14px; font-size:13px;">今日に戻る</button></div>
 
-    <section id="tab-check">
+    <div id="modes"></div><section id="tab-check">
       <div class="card" id="progressCard"></div>
       <div id="checklistBody"></div>
       <p class="err" id="checkErr"></p>
@@ -142,11 +143,9 @@
         <div id="historyBody" style="margin-top:6px;"></div>
       </div>
     </section>
+    <section id="life" class="hidden"></section>
   </main>
-  <nav>
-    <button data-tab="check" class="on">チェック</button>
-    <button data-tab="history">履歴</button>
-  </nav>
+  <nav aria-label="記録"></nav>
 </div>
 
 <script>
@@ -186,11 +185,16 @@ function shiftDay(d, n){ const x = new Date(d); x.setDate(x.getDate()+n); return
 
 async function loadDay(){
   const ds = fmtDate(viewDate);
-  checks = {}; dayRow = null;
+  refreshLife();
+  $("tab-check").inert=true;
   const c = await sb.from("daily_checks").select("*").eq("date", ds);
+  if(ds!==fmtDate(viewDate)) return;
+  checks={}; dayRow=null;
   if(!c.error && c.data) c.data.forEach(r => { checks[r.item_key] = r; });
   else if(c.error) $("checkErr").textContent = "読み込みに失敗しました：" + c.error.message;
   const d = await sb.from("checklist_days").select("*").eq("date", ds).maybeSingle();
+  if(ds!==fmtDate(viewDate)) return;
+  $("tab-check").inert=false;
   if(!d.error && d.data) dayRow = d.data;
   render();
 }
@@ -411,13 +415,14 @@ async function saveNotifySettings(){
   $("notifyMsg").textContent = "設定を保存しました";
 }
 
-function showTab(name){
+function legacyTab(name){
   ["check","history"].forEach(n => $("tab-"+n).classList.toggle("hidden", n !== name));
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
   if(name === "history") loadHistory();
 }
 
 async function init(){
+  setupLife();
   registerServiceWorker();
   $("pushBtn").addEventListener("click", enablePush);
   $("notifyEnabled").addEventListener("change", saveNotifySettings);
@@ -494,7 +499,8 @@ async function boot(){
   await updatePushStatus();
 }
 
-init();
 </script>
+<script src="life.js"></script>
+<script>init()</script>
 </body>
 </html>

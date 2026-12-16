@@ -1,0 +1,28 @@
+﻿nav button{font-size:12px;padding:9px 0}
+nav svg{display:block;width:23px;height:23px;margin:0 auto 3px}
+nav button.on{color:var(--acc);background:#ecf6ef;border-radius:14px}
+#modes,.flex,.week{display:flex;gap:6px}
+#modes{padding:4px;background:#eae7df;border-radius:14px;margin-top:14px}
+#modes button,.flex button,.small{border:0;border-radius:11px;background:#e2f2ec;padding:11px 6px;color:#21664d;font-weight:bold;flex:1}
+#modes button{background:none;color:#64655e}
+#modes .active{background:white;color:var(--acc)}
+#life{overflow-wrap:anywhere}
+#life h2{font-size:19px;margin:18px 0 8px}
+#life h3{font-size:15px;margin:4px 0 10px}
+#life summary{cursor:pointer;padding:5px 0;font-size:14px}
+#life .flex>*{flex:1;min-width:0}
+#life img{width:100%;border-radius:12px;margin:10px 0}
+.hero{background:linear-gradient(120deg,#e1f5f9,#f7fcff);color:#175574;border-color:#c8e6ee}
+.hero .bar div,.week i{background:#409ec1}
+.week{align-items:end;justify-content:space-around;text-align:center;font-size:11px;margin-top:16px}
+.week i{display:block;width:18px;border-radius:6px;margin:5px auto}
+.scroll{overflow:auto;max-height:57vh}
+.scroll table{border-spacing:3px;font-size:12px;text-align:center}
+.scroll th,.scroll td{min-width:28px;height:30px;background:#f6f5f1;border-radius:6px}
+.scroll th:first-child{position:sticky;left:0;background:white;min-width:88px;text-align:left}
+.scroll thead{position:sticky;top:0;z-index:1}
+.scroll .yes{background:#338369;color:white}
+.scroll small{display:block;color:var(--sub)}
+main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+button{cursor:pointer}
+#life select{padding:10px;background:white;border:1px solid var(--line);border-radius:10px;width:100%;font-size:16px}

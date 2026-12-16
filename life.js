@@ -1,0 +1,101 @@
+﻿const tabs={check:'習慣',food:'食事',water:'水',move:'運動',sleep:'睡眠',art:'創作'}
+const modes={check:'チェック',week:'週',month:'月',history:'履歴'}
+let active='check',version=0
+const panel=$('life')
+function setupLife(){
+ const paths=['M4 4h16v16H4z M7 12l3 3 7-7','M4 3v7h6V3 M7 3v18 M19 21V3q-5 3-5 11h5','M12 2Q4 12 4 14a8 8 0 0 0 16 0Q20 12 12 2Z','M2 13h5l3-9 4 16 3-7h5','M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z','M3 21l5-1L21 7l-4-4L4 16z M14 6l4 4']
+ document.querySelector('nav').innerHTML=Object.entries(tabs).map(([k,t],i)=>`<button data-tab="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="${paths[i]}"/></svg>${t}</button>`).join('')
+ $('modes').innerHTML=Object.entries(modes).map(([k,t])=>`<button data-mode="${k}">${t}</button>`).join('')
+ $('modes').onclick=e=>{if(e.target.dataset.mode)showTab(e.target.dataset.mode)}
+}
+function showTab(name){
+ active=name
+ window.scrollTo(0,0)
+ refreshLife()
+}
+const card=(html,c='')=>`<div class="card ${c}">${html}</div>`
+const range=(d,n)=>Array.from({length:n},(_,i)=>fmtDate(shiftDay(d,i)))
+const monday=d=>shiftDay(d,-((d.getDay()+6)%7))
+const sum=(rows,k)=>rows.reduce((a,r)=>a+Number(r[k]||0),0)
+function streak(d,test){
+ let n=0
+ while(n<31 && test(fmtDate(shiftDay(d,-n))))n++
+ return n+(n===31?'+':'')
+}
+async function read(query){
+ const {data,error}=await query
+ if(error)throw error
+ return data
+}
+async function refreshLife(){
+ const v=++version,d=new Date(viewDate),k=active
+ const habit=Object.hasOwn(modes,k)
+ $('modes').classList.toggle('hidden',!habit)
+ legacyTab(k)
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===(habit?'check':k)))
+ document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===k))
+ panel.classList.toggle('hidden',['check','history'].includes(k))
+ if(panel.classList.contains('hidden'))return
+ panel.innerHTML=card('読み込み中…')
+ try{
+ const renderer={week:matrix,month:matrix,water:waterView,...extensions}[k]
+ const html=renderer?await renderer(d,k):card('同期準備中')
+ if(version===v)panel.innerHTML=`<h2>${tabs[k]||modes[k]+'の達成状況'}</h2>`+html
+ }catch(e){if(version===v)panel.innerHTML=card('読み込めません。通信・ログイン・追加SQLの適用状況を確認してください。<button class="secondary" data-action="retry">再試行</button>')}
+}
+async function matrix(d,k){
+ const first=k==='week'?monday(d):new Date(d.getFullYear(),d.getMonth(),1)
+ const days=range(first,k==='week'?7:new Date(d.getFullYear(),d.getMonth()+1,0).getDate())
+ const end=fmtDate(d)>fmtDate(new Date())?new Date():d
+ const from=fmtDate(shiftDay(end,-30))
+ const rows=await read(sb.from('daily_checks').select('item_key,date').eq('done',true).gte('date',from).lte('date',fmtDate(end)))
+ const set=new Set(rows.map(r=>r.date+r.item_key))
+ const elapsed=days.filter(x=>x<=fmtDate(end))
+ const items=[...SECTIONS.flatMap(s=>s.items),['manga','漫画']]
+ const rate=n=>elapsed.length?Math.round(100*n/elapsed.length)+'%':'—'
+ const count=key=>elapsed.filter(x=>set.has(x+key)).length
+ return card(`<b>${days[0].slice(5)} 〜 ${days.at(-1).slice(5)}　${rate(ALL_KEYS.reduce((n,key)=>n+count(key),0)/TOTAL)}</b>
+ <p class="sub">選択日までの20項目（未来は除外）・漫画は別集計<br>項目別の連続日数と達成率　横にスクロール →</p>
+ <div class="scroll"><table><thead><tr><th>習慣</th>${days.map(x=>`<th>${x.slice(-2)}</th>`).join('')}</tr></thead><tbody>${items.map(([key,t])=>`<tr><th>${t}<small>${streak(end,x=>set.has(x+key))}日 ・ ${rate(count(key))}</small></th>${days.map(x=>set.has(x+key)?'<td class="yes">✓</td>':`<td>${elapsed.includes(x)?'·':''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`)
+}
+function meter(n,goal,unit){
+ const pct=Math.round(n/goal*100)
+ return `<div class="row"><b><span class="big">${+n.toFixed(1)}</span> / ${goal} ${unit}</b><b>${n>=goal?'達成！ ':''}${pct}%</b></div><div class="bar"><div style="width:${Math.min(100,pct)}%"></div></div>`
+}
+const field=(name,t,val='',min=1)=>`<label>${t}<input type="number" name="${name}" value="${val??''}" min="${min}" max="99999" ${min?'required':'step="0.1"'}></label>`
+const settings=(kind,html)=>card(`<details><summary>設定を変更（2人で共有）</summary><form data-kind="${kind}">${html}<button class="primary">保存</button></form></details>`)
+const pref=async kind=>(await read(sb.from('life_settings').select('*').eq('kind',kind).maybeSingle()))||{}
+async function waterView(d){
+ const ds=fmtDate(d),days=range(monday(d),7)
+ const config=await pref('water')
+ const {goal=2250,a=150,b=400}=config
+ const rows=await read(sb.from('water_logs').select('*').gte('date',fmtDate(shiftDay(d,-30))).lte('date',days[6]).order('created_at',{ascending:false}))
+ const day=rows.filter(r=>r.date===ds),total=sum(day,'ml')
+ const amounts=days.map(x=>sum(rows.filter(r=>r.date===x),'ml'))
+ const recorded=amounts.filter(Boolean)
+ return card(meter(total,goal,'ml')+`<p>${total>=goal?'目標に届きました':'あと '+(goal-total)+' ml'}</p><div class="flex">${[a,b].map(n=>`<button data-action="drink" data-ml="${n}">＋ ${n} ml</button>`).join('')}</div>`,'hero')+
+ card(`<h3>今週の水分量 • ${days[0].slice(5)} 〜 ${days[6].slice(5)}</h3>連続 ${streak(d,x=>rows.some(r=>r.date===x))} 日　記録日平均 ${Math.round(recorded.reduce((a,b)=>a+b,0)/(recorded.length||1))} ml<div class="week">${amounts.map((n,i)=>`<div>${n}<i style="height:${Math.max(2,90*n/Math.max(goal,...amounts))}px"></i>${'月火水木金土日'[i]}</div>`).join('')}</div>`)+
+ settings('water',field('goal','目標 ml',goal)+field('a','カップ 1 • ml',a)+field('b','カップ 2 • ml',b))+
+ card(`<h3>記録 • ${day.length} 回</h3>`+day.map(r=>`<div class="histrow">${fmtTime(r.created_at)}　${r.ml} ml<button class="small" style="flex:none" data-action="undo" data-id="${r.id}">取り消す</button></div>`).join(''))
+}
+const extensions={},actions={
+ drink:b=>read(sb.from('water_logs').insert({date:fmtDate(viewDate),ml:+b.dataset.ml})),
+ undo:b=>read(sb.from('water_logs').delete().eq('id',b.dataset.id).select().single()),
+ retry:()=>{}
+}
+async function saveLife(fn){
+ const v=version
+ panel.inert=true
+ try{await fn();if(version===v)await refreshLife()}
+ catch(e){alert('保存できませんでした。通信と設定を確認してください。')}
+ finally{panel.inert=false}
+}
+panel.onclick=e=>{
+ const b=e.target.closest('[data-action]')
+ if(b)saveLife(()=>actions[b.dataset.action](b))
+}
+panel.onsubmit=e=>{
+ e.preventDefault()
+ const kind=e.target.dataset.kind,values=Object.fromEntries(new FormData(e.target))
+ saveLife(()=>kind==='meal'?saveMeal(values):read(sb.from('life_settings').upsert({kind,...values})))
+}
