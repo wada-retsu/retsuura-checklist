@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="れつうらチェックリスト">
 <meta name="theme-color" content="#0b0d10">
-<link rel="manifest" href="manifest.json?v=261216b">
+<link rel="manifest" href="manifest.json?v=261216c">
 <link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <link rel="icon" type="image/png" href="icon-192-v2.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -57,7 +57,7 @@
   .switchrow{ display:flex; align-items:center; gap:8px; font-size:15px; color:var(--ink); margin:0; }
   .divider{ border-top:1px solid var(--line); margin:14px 0 2px; }
 </style>
-<link rel="stylesheet" href="life.css?v=261216b">
+<link rel="stylesheet" href="life.css?v=261216c">
 </head>
 <body>
 
@@ -94,7 +94,7 @@
     </div>
     <div style="text-align:center;" class="hidden" id="todayBtnWrap"><button id="todayBtn" style="border:1px solid var(--line); background:var(--card); border-radius:8px; padding:6px 14px; font-size:13px;">今日に戻る</button></div>
 
-    <div id="modes"></div><section id="tab-check">
+    <div id="modes"></div><div id="insight"></div><section id="tab-check">
       <div class="card" id="progressCard"></div>
       <div id="checklistBody"></div>
       <p class="err" id="checkErr"></p>
@@ -253,6 +253,7 @@ async function toggleItem(key){
   if(key === "manga") renderMangaOnly(); else render();
   $("checkErr").textContent = "";
   const res = await sb.from("daily_checks").upsert(row, { onConflict: "date,item_key" });
+  if(!res.error && active==="check")refreshLife();
   if(res.error){
     // revert by reloading the truth
     $("checkErr").textContent = "保存できませんでした：" + res.error.message;
@@ -427,9 +428,9 @@ async function init(){
   $("pushBtn").addEventListener("click", enablePush);
   $("notifyEnabled").addEventListener("change", saveNotifySettings);
   $("notifyTime").addEventListener("change", saveNotifySettings);
-  document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
-  $("prevDay").addEventListener("click", () => { viewDate = shiftDay(viewDate, -1); loadDay(); });
-  $("nextDay").addEventListener("click", () => { viewDate = shiftDay(viewDate, 1); loadDay(); });
+  document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab==="check"?"week":b.dataset.tab)));
+  $("prevDay").addEventListener("click", () => { viewDate = navigateDate(-1); loadDay(); });
+  $("nextDay").addEventListener("click", () => { viewDate = navigateDate(1); loadDay(); });
   $("todayBtn").addEventListener("click", () => { viewDate = startOfDay(new Date()); loadDay(); });
   $("mangaRow").addEventListener("click", () => toggleItem("manga"));
   $("mangaSaveBtn").addEventListener("click", async () => {
@@ -500,9 +501,10 @@ async function boot(){
 }
 
 </script>
-<script src="life.js?v=261216b"></script>
-<script src="food.js?v=261216b"></script>
-<script src='sync.js?v=261216b'></script>
+<script src="life.js?v=261216c"></script>
+<script src="food.js?v=261216c"></script>
+<script src='sync.js?v=261216c'></script>
+<script src="scores.js?v=261216c"></script>
 <script>init()</script>
 </body>
 </html>

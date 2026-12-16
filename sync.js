@@ -1,5 +1,5 @@
 ﻿const value=(x,unit='')=>x==null?'—':escapeText(x)+unit
-const duration=n=>n==null?'—':Math.floor(n/60)+'時間 '+n%60+'分'
+const duration=n=>n==null?'—':(n>=60?Math.floor(n/60)+'時間':'')+(n%60||!n?n%60+'分':'')
 const localTime=x=>x?new Date(x).toLocaleTimeString('ja-JP',{timeZone:'Asia/Tokyo',hour:'2-digit',minute:'2-digit'}):'—'
 const lines=items=>items.map(([label,x])=>`<div class="histrow"><span style="flex-shrink:0">${label}</span><b style="text-align:right;white-space:pre-line">${x}</b></div>`).join('')
 async function snapshot(d,k){
@@ -22,7 +22,7 @@ async function snapshot(d,k){
  if(k==='sleep')return weekCalendar(d,week.map(row=>{
  const n=row?.sleep_min
  return n==null?null:Math.floor(n/60)+':'+String(n%60).padStart(2,'0')
- }),'睡眠','時:分')+card(`<h3>睡眠時間 • 起床日で集計</h3>${r.sleep_min==null?'<b class="big">—</b>':meter(r.sleep_min,420,'分')+'<p>'+duration(r.sleep_min)+(r.sleep_min<420?'　あと '+(420-r.sleep_min)+' 分':'　7時間以上')+'</p>'}`,'hero')+
+ }),'睡眠','時:分')+card(`<h3>睡眠時間 • 起床日で集計</h3>${r.sleep_min==null?'<b class="big">—</b>':meter(r.sleep_min,420,'分')+(r.sleep_min<420?'<p>あと '+duration(420-r.sleep_min)+'</p>':'')}`,'hero')+
  card(`<h3>目標　22:30 〜 6:00 • 7時間で達成</h3>`+lines([['入眠',localTime(r.asleep_at)],['起床',localTime(r.woke_at)]]))+footer
  const remain=r.pages_goal!=null&&r.pages_done!=null?Math.max(0,r.pages_goal-r.pages_done):null
  const debt=r.planned_pages!=null&&r.pages_done!=null?Math.max(0,r.planned_pages-r.pages_done):null

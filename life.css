@@ -57,3 +57,50 @@ nav button.on,#modes .active,.flex button,.small{background:#193b34;color:var(--
 .volume{display:flex;align-items:end;margin:6px auto;width:12px;height:34px;background:#101a2355;border-radius:4px;overflow:hidden}
 .volume i{background:#69ccec;width:100%;border-radius:4px}
 [aria-pressed=true] .volume i{background:#125848}
+
+main{max-width:1120px;padding:0 5px calc(72px + env(safe-area-inset-bottom))}
+header{padding:6px 9px}
+.card{padding:10px;margin:6px 0}
+#modes{margin:4px 0;padding:2px}
+#modes button{padding:7px 2px;font-size:14px}
+.matrix{padding:3px;border-radius:9px}
+.matrix .scroll{max-height:calc(100dvh - 115px)}
+.matrix table{width:100%;border-spacing:2px}
+.matrix td,.matrix th{min-width:34px;padding:0;height:34px}
+.matrix th:first-child{min-width:88px;padding-left:4px}
+.gridWeek table{table-layout:fixed}
+.gridWeek th:first-child{width:89px;min-width:0;font-size:12px}
+.gridWeek td,.gridWeek th{min-width:0;height:clamp(26px,3.35dvh,36px)}
+.gridWeek button{width:100%;height:100%;border:0;background:none;border-radius:6px;color:var(--sub);font-size:17px;padding:0}
+.gridWeek thead button{font-size:12px;padding:3px 0}
+.gridWeek .today{background:#1a413b;box-shadow:inset 0 0 0 1px #498576}
+.gridWeek .today button{color:var(--acc);font-weight:bold}
+.gridWeek button[aria-pressed=true]{color:#08241e;background:var(--acc);font-weight:bold}
+.gridWeek button:disabled{background:#1c2026;cursor:default}
+#insight:not(:empty){background:var(--card);border-radius:12px;padding:6px 10px;margin:5px 0;font-size:12px}
+#insight small,.trend{color:var(--sub);font-size:11px}
+.condition,.trend,.spark{display:flex;align-items:center;gap:9px}
+.condition{border-bottom:1px solid var(--line);padding-bottom:5px;margin-bottom:4px;line-height:1.65}
+.condition strong{background:conic-gradient(var(--tone) var(--fill),var(--line) 0);padding:4px;border-radius:50%}
+.condition strong span{display:grid;place-items:center;width:39px;height:39px;background:var(--card);color:var(--tone);font-size:19px;border-radius:50%}
+.trend{justify-content:space-between;line-height:1.4;font-variant-numeric:tabular-nums}
+.trend b{font-size:14px;color:var(--ink)}
+.trend em{font:700 23px system-ui;vertical-align:middle}
+.spark{align-items:end;gap:5px;font-size:10px}
+.spark i{display:block;border-radius:3px;width:10px}
+.calendarCard{padding:8px 5px}
+.calendar{margin-top:6px}
+@media(max-width:360px){.spark{gap:2px}.trend{gap:3px}.gridWeek th:first-child{width:78px;font-size:11px}}
+/* Keep all twenty rows accessible above mobile navigation. */
+body:has(.gridWeek) #insight{padding-block:3px}
+.gridWeek table{border-spacing:2px 1px}
+.gridWeek tbody td,.gridWeek tbody th{height:clamp(24px,calc(5dvh - 18px),40px)}
+.gridWeek tbody button{display:block}
+.gridWeek thead .today button{background:var(--acc);color:#08241e}
+.gridWeek thead th:not(:first-child):has([aria-current=date]){box-shadow:inset 0 0 0 1px #96ddfa}
+@media(min-width:750px){.gridWeek th:first-child{width:155px;font-size:14px}}
+body:has(.gridWeek) header{padding-block:2px}
+body:has(.gridWeek) .daybar{margin-block:3px}
+body:has(.gridWeek) #modes button{padding-block:4px}
+body:has(.gridWeek) .condition{margin-bottom:1px;padding-bottom:2px}
+.gridWeek thead button{padding-block:1px}
