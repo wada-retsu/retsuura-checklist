@@ -62,7 +62,7 @@
   .switchrow{ display:flex; align-items:center; gap:8px; font-size:15px; color:var(--ink); margin:0; }
   .divider{ border-top:1px solid var(--line); margin:14px 0 2px; }
 </style>
-<link rel="stylesheet" href="life.css?v=motion1">
+<link rel="stylesheet" href="life.css?v=motion2">
 </head>
 <body>
 
@@ -265,7 +265,7 @@ async function toggleItem(key,pointer){
   // optimistic
   checks[key] = row;
   if(key === "manga") renderMangaOnly(); else render();
-  if(pointer) revealContent(key==="manga" ? $("mangaBox") : document.querySelector(`.checkrow[data-key="${key}"] .box`),true);
+  if(pointer) popCheck(key==="manga" ? $("mangaBox") : document.querySelector(`.checkrow[data-key="${key}"] .box`),done);
   $("checkErr").textContent = "";
   const res = await sb.from("daily_checks").upsert(row, { onConflict: "date,item_key" });
   if(!res.error && active==="check")refreshLife();
@@ -528,7 +528,7 @@ async function boot(){
 }
 
 </script>
-<script src="life.js?v=motion1"></script>
+<script src="life.js?v=motion2"></script>
 <script src="food.js?v=261217pfc"></script>
 <script src='sync.js?v=261216c'></script>
 <script src="scores.js?v=261216c"></script>

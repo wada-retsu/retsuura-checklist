@@ -121,7 +121,7 @@ body:has(.gridWeek) header{padding-top:calc(2px + env(safe-area-inset-top))}
 .matrix .scroll{max-height:calc(100dvh - 115px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
 @media(prefers-reduced-motion:no-preference){
   :is(button,summary,.checkrow .box,.toggle){
-    transition:transform 120ms cubic-bezier(.23,1,.32,1);
+    transition:transform 210ms cubic-bezier(.2,1.55,.4,1);
   }
-  :is(button,summary,.toggle).pressing,.checkrow.pressing .box{transform:scale(.97)}
+  :is(button,summary,.toggle).pressing,.checkrow.pressing .box{transform:scale(.94);transition:transform 100ms cubic-bezier(.23,1,.32,1)}
 }

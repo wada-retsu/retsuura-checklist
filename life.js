@@ -15,6 +15,11 @@ function navigateDate(n){
 }
 async function showTab(name,pointer){
  const enter=pointer && active!==name
+ if(enter && (!modes[name] || name==='week')){
+  const tab=name==='week'?'check':name
+  playMotion(document.querySelector('nav [data-tab="'+tab+'"] svg'),
+   [{scale:'.9'},{scale:'1.14'},{scale:'1'}],220)
+ }
  active=name
  window.scrollTo(0,0)
  const pending=refreshLife(),v=version
@@ -142,7 +147,7 @@ panel.onclick=e=>{
  const done=b.getAttribute('aria-pressed')!=='true'
  b.setAttribute('aria-pressed',done)
  b.textContent=done?'✓':'·'
- if(e.detail)revealContent(b,true)
+ if(e.detail)popCheck(b,done)
  renderScores(new Date(viewDate),'habit',v).catch(console.warn)
  }).catch(()=>alert('保存できませんでした。再試行してください。')).finally(()=>b.disabled=false)
  return
@@ -165,6 +170,8 @@ document.addEventListener('pointerdown',e=>{
  if(!e.isPrimary||e.button!==0)return
  releasePress()
  pressed=e.target.closest('button:enabled,summary,.checkrow,.toggle')
+ const box=pressed?.querySelector('.box') || pressed
+ box?.getAnimations().filter(a=>a.id==='reveal').forEach(a=>a.cancel())
  pressed?.classList.add('pressing')
 },true)
 for(const type of ['pointerup','pointercancel'])window.addEventListener(type,e=>{
@@ -172,23 +179,69 @@ for(const type of ['pointerup','pointercancel'])window.addEventListener(type,e=>
 },true)
 window.addEventListener('blur',releasePress)
 
-function revealContent(el,mark=false){
+const motionEase='cubic-bezier(.23,1,.32,1)'
+function playMotion(el,frames,duration){
  if(!el||reduceMotion.matches)return
  el.getAnimations().filter(a=>a.id==='reveal').forEach(a=>a.cancel())
- const frames=mark ? [{opacity:.65},{opacity:1}] :
-  [{opacity:.8,transform:'translateY(4px)'},{opacity:1,transform:'none'}]
- el.animate(frames,
-            {id:'reveal',duration:mark?110:190,easing:'cubic-bezier(.23,1,.32,1)'})
+ el.animate(frames.map(frame=>({...frame,easing:motionEase})),{id:'reveal',duration})
+}
+function revealContent(el){
+ playMotion(el,[{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],220)
+}
+function popCheck(box,done){
+ if(!box||reduceMotion.matches)return
+ // Separate scale from the press transform so release can settle independently.
+ playMotion(box,done?[{scale:'.9'},{scale:'1.05',offset:.45},{scale:'1'}]:
+                     [{scale:'1'},{scale:'.92'},{scale:'1'}],done?180:140)
+ if(done){
+  const glyph=document.createElement('span')
+  glyph.style.display='inline-block'
+  glyph.append(box.firstChild)
+  box.append(glyph)
+  playMotion(glyph,[{transform:'translateY(2px) scale(.65)'},
+   {transform:'translateY(-2px) scale(1.22)',offset:.45},{transform:'none'}],180)
+ }
+}
+
+// Keep native details semantics and the existing lazy-loading toggle handler.
+const folds=new Map()
+function settleFold(card){
+ const state=folds.get(card)
+ if(!state)return
+ folds.delete(card)
+ state.animation.cancel()
+ card.open=state.open
+ card.style.removeProperty('overflow')
+ card.style.removeProperty('interpolate-size')
 }
 panel.addEventListener('click',e=>{
  const summary=e.target.closest('summary')
- if(!e.detail||!summary)return
- requestAnimationFrame(()=>{
-  if(summary.parentElement?.open)revealContent(summary.nextElementSibling)
- })
+ if(!summary)return
+ const card=summary.parentElement
+ if(!e.detail||reduceMotion.matches){
+  settleFold(card)
+  return
+ }
+ e.preventDefault()
+ const previous=folds.get(card)
+ const open=!(previous?.open ?? card.open)
+ const from=card.offsetHeight
+ previous?.animation.cancel()
+ card.open=true
+ card.style.overflow='clip'
+ const dynamic=open && CSS.supports('interpolate-size','allow-keywords')
+ if(dynamic)card.style.interpolateSize='allow-keywords'
+ const to=dynamic?'auto':(open?card.offsetHeight:summary.offsetHeight)+'px'
+ const animation=card.animate([{height:from+'px'},{height:to}],
+  {duration:240,easing:motionEase})
+ folds.set(card,{open,animation})
+ animation.onfinish=()=>{
+  if(folds.get(card)?.animation===animation)settleFold(card)
+ }
 })
 reduceMotion.addEventListener('change',()=>{
  if(reduceMotion.matches){
+  for(const card of folds.keys())settleFold(card)
   for(const a of document.getAnimations())if(a.id==='reveal')a.cancel()
  }
 })
