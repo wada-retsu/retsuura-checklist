@@ -6,17 +6,20 @@ function setupLife(){
  const paths=['M4 4h16v16H4z M7 12l3 3 7-7','M4 3v7h6V3 M7 3v18 M19 21V3q-5 3-5 11h5','M12 2Q4 12 4 14a8 8 0 0 0 16 0Q20 12 12 2Z','M2 13h5l3-9 4 16 3-7h5','M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z','M3 21l5-1L21 7l-4-4L4 16z M14 6l4 4']
  document.querySelector('nav').innerHTML=Object.entries(tabs).map(([k,t],i)=>`<button data-tab="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="${paths[i]}"/></svg>${t}</button>`).join('')
  $('modes').innerHTML=Object.entries(modes).map(([k,t])=>`<button data-mode="${k}">${t}</button>`).join('')
- $('modes').onclick=e=>{if(e.target.dataset.mode)showTab(e.target.dataset.mode)}
+ $('modes').onclick=e=>{if(e.target.dataset.mode)showTab(e.target.dataset.mode,e.detail)}
 }
 const weekly=k=>['week','water','move','sleep'].includes(k)
 function navigateDate(n){
  if(active==='month')return new Date(viewDate.getFullYear(),viewDate.getMonth()+n,1)
  return shiftDay(viewDate,n*(weekly(active)?7:1))
 }
-function showTab(name){
+async function showTab(name,pointer){
+ const enter=pointer && active!==name
  active=name
  window.scrollTo(0,0)
- refreshLife()
+ const pending=refreshLife(),v=version
+ await pending
+ if(enter && v===version)revealContent(name==='check'?$('dailyList'):name==='history'?$('tab-history'):panel)
 }
 const card=(html,c='')=>`<div class="card ${c}">${html}</div>`
 const range=(d,n)=>Array.from({length:n},(_,i)=>fmtDate(shiftDay(d,i)))
@@ -139,6 +142,7 @@ panel.onclick=e=>{
  const done=b.getAttribute('aria-pressed')!=='true'
  b.setAttribute('aria-pressed',done)
  b.textContent=done?'✓':'·'
+ if(e.detail)revealContent(b,true)
  renderScores(new Date(viewDate),'habit',v).catch(console.warn)
  }).catch(()=>alert('保存できませんでした。再試行してください。')).finally(()=>b.disabled=false)
  return
@@ -150,3 +154,41 @@ panel.onsubmit=e=>{
  const kind=e.target.dataset.kind,values=Object.fromEntries(new FormData(e.target))
  saveLife(()=>kind==='meal'?saveMeal(values):read(sb.from('life_settings').upsert({kind,...values})))
 }
+
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)')
+let pressed
+function releasePress(){
+ pressed?.classList.remove('pressing')
+ pressed=null
+}
+document.addEventListener('pointerdown',e=>{
+ if(!e.isPrimary||e.button!==0)return
+ releasePress()
+ pressed=e.target.closest('button:enabled,summary,.checkrow,.toggle')
+ pressed?.classList.add('pressing')
+},true)
+for(const type of ['pointerup','pointercancel'])window.addEventListener(type,e=>{
+ if(e.isPrimary)releasePress()
+},true)
+window.addEventListener('blur',releasePress)
+
+function revealContent(el,mark=false){
+ if(!el||reduceMotion.matches)return
+ el.getAnimations().filter(a=>a.id==='reveal').forEach(a=>a.cancel())
+ const frames=mark ? [{opacity:.65},{opacity:1}] :
+  [{opacity:.8,transform:'translateY(4px)'},{opacity:1,transform:'none'}]
+ el.animate(frames,
+            {id:'reveal',duration:mark?110:190,easing:'cubic-bezier(.23,1,.32,1)'})
+}
+panel.addEventListener('click',e=>{
+ const summary=e.target.closest('summary')
+ if(!e.detail||!summary)return
+ requestAnimationFrame(()=>{
+  if(summary.parentElement?.open)revealContent(summary.nextElementSibling)
+ })
+})
+reduceMotion.addEventListener('change',()=>{
+ if(reduceMotion.matches){
+  for(const a of document.getAnimations())if(a.id==='reveal')a.cancel()
+ }
+})

@@ -30,7 +30,7 @@
   .num{ font-variant-numeric:tabular-nums; }
   .sub{ color:var(--sub); font-size:12px; }
   .bar{ height:10px; background:#eee9df; border-radius:99px; overflow:hidden; margin:8px 0 2px; }
-  .bar > div{ height:100%; background:var(--teal); border-radius:99px; transition:width .25s; }
+  .bar > div{ height:100%; background:var(--teal); border-radius:99px; }
   .bar.full > div{ background:var(--acc); }
   .daybar{ display:flex; align-items:center; justify-content:space-between; margin:6px 2px; gap:8px; }
   .daybar button{ border:1px solid var(--line); background:var(--card); border-radius:8px; padding:6px 12px; font-size:14px; }
@@ -62,7 +62,7 @@
   .switchrow{ display:flex; align-items:center; gap:8px; font-size:15px; color:var(--ink); margin:0; }
   .divider{ border-top:1px solid var(--line); margin:14px 0 2px; }
 </style>
-<link rel="stylesheet" href="life.css?v=261217pfc">
+<link rel="stylesheet" href="life.css?v=motion1">
 </head>
 <body>
 
@@ -238,7 +238,7 @@ function render(){
     }).join("") + `</div>`
   ).join("");
   document.querySelectorAll(".checkrow[data-key]").forEach(el =>
-    el.addEventListener("click", () => toggleItem(el.dataset.key)));
+    el.addEventListener("click", e => toggleItem(el.dataset.key,e.detail)));
 
   const m = checks["manga"];
   const mDone = !!(m && m.done);
@@ -253,7 +253,7 @@ function render(){
   $("dayMemo").value = dayRow && dayRow.memo ? dayRow.memo : "";
 }
 
-async function toggleItem(key){
+async function toggleItem(key,pointer){
   const ds = fmtDate(viewDate);
   const cur = checks[key];
   const done = !(cur && cur.done);
@@ -265,6 +265,7 @@ async function toggleItem(key){
   // optimistic
   checks[key] = row;
   if(key === "manga") renderMangaOnly(); else render();
+  if(pointer) revealContent(key==="manga" ? $("mangaBox") : document.querySelector(`.checkrow[data-key="${key}"] .box`),true);
   $("checkErr").textContent = "";
   const res = await sb.from("daily_checks").upsert(row, { onConflict: "date,item_key" });
   if(!res.error && active==="check")refreshLife();
@@ -454,11 +455,11 @@ async function init(){
   $("pushBtn").addEventListener("click", enablePush);
   $("notifyEnabled").addEventListener("change", saveNotifySettings);
   $("notifyTime").addEventListener("change", saveNotifySettings);
-  document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab==="check"?"week":b.dataset.tab)));
+  document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", e => showTab(b.dataset.tab==="check"?"week":b.dataset.tab,e.detail)));
   $("prevDay").addEventListener("click", () => { viewDate = navigateDate(-1); loadDay(); });
   $("nextDay").addEventListener("click", () => { viewDate = navigateDate(1); loadDay(); });
   $("todayBtn").addEventListener("click", () => { viewDate = startOfDay(new Date()); loadDay(); });
-  $("mangaRow").addEventListener("click", () => toggleItem("manga"));
+  $("mangaRow").addEventListener("click", e => toggleItem("manga",e.detail));
   $("mangaSaveBtn").addEventListener("click", async () => {
     $("mangaMsg").textContent = "";
     const res = await saveDayFields();
@@ -527,7 +528,7 @@ async function boot(){
 }
 
 </script>
-<script src="life.js?v=261216c"></script>
+<script src="life.js?v=motion1"></script>
 <script src="food.js?v=261217pfc"></script>
 <script src='sync.js?v=261216c'></script>
 <script src="scores.js?v=261216c"></script>
