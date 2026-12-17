@@ -94,9 +94,13 @@
     </div>
     <div style="text-align:center;" class="hidden" id="todayBtnWrap"><button id="todayBtn" style="border:1px solid var(--line); background:var(--card); border-radius:8px; padding:6px 14px; font-size:13px;">今日に戻る</button></div>
 
-    <div id="modes"></div><div id="insight"></div><section id="tab-check">
-      <div class="card" id="progressCard"></div>
-      <div id="checklistBody"></div>
+    <div id="modes"></div><div id="insight"></div>
+    <section id="life" class="hidden"></section>
+    <section id="tab-check">
+      <div id="dailyList">
+        <div class="card" id="progressCard"></div>
+        <div id="checklistBody"></div>
+      </div>
       <p class="err" id="checkErr"></p>
 
       <div class="sect">創作</div>
@@ -143,7 +147,6 @@
         <div id="historyBody" style="margin-top:6px;"></div>
       </div>
     </section>
-    <section id="life" class="hidden"></section>
   </main>
   <nav aria-label="記録"></nav>
 </div>
@@ -417,7 +420,9 @@ async function saveNotifySettings(){
 }
 
 function legacyTab(name){
-  ["check","history"].forEach(n => $("tab-"+n).classList.toggle("hidden", n !== name));
+  $("tab-check").classList.toggle("hidden", name !== "check" && name !== "week");
+  $("dailyList").classList.toggle("hidden", name !== "check");
+  $("tab-history").classList.toggle("hidden", name !== "history");
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
   if(name === "history") loadHistory();
 }
