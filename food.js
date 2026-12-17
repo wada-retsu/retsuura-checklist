@@ -3,7 +3,10 @@ const nutrients={kcal:'熱量 kcal',protein:'タンパク質 g',fat:'脂質 g',c
 const nutrition=r=>`<div class="flex">${Object.entries(nutrients).map(([k,t])=>field(k,t,r[k],0)).join('')}</div>`
 const photos=()=>sb.storage.from('checklist-meals')
 extensions.food=async d=>{
- const {goal=2600,a=120}=await pref('food')
+ const {goal=2600,a=120,fat_goal,carbs_goal}=await pref('food')
+ const fat=fat_goal??Math.max(1,Math.round(goal*0.25/9))
+ const carbs=carbs_goal??Math.max(1,Math.round((goal-a*4-fat*9)/4))
+ const targets={kcal:goal,protein:a,fat,carbs}
  const meals=await read(sb.from('meal_logs').select('*').eq('date',fmtDate(d)).order('at_time',{ascending:false}))
  const cards=await Promise.all(meals.map(async r=>{
  let photo=''
@@ -16,7 +19,10 @@ extensions.food=async d=>{
  <details><summary>推定値を入力・修正</summary><form data-kind="meal"><input type="hidden" name="id" value="${r.id}">${nutrition(r)}<button class="primary">推定値を保存</button></form></details>`)
  }))
  return card('<details class="tagSearch"><summary>タグで検索・絞り込み</summary><section></section></details>')+
- card(`<h3>エネルギー</h3>${meter(sum(meals,'kcal'),goal,'kcal')}<h3 style="margin-top:18px">タンパク質</h3>${meter(sum(meals,'protein'),a,'g')}<p class="sub">栄養はうららが写真から入力する推定値です。未入力分は合計に含みません。未入力 ${meals.filter(r=>r.kcal==null||r.protein==null).length} 件</p>`)+
+ card(`<div class="mealTotals">${Object.entries(targets).map(([key,target])=>{
+ const label=key==='kcal'?'エネルギー':nutrients[key].split(' ')[0]
+ return `<div><strong>${label}</strong>${meter(sum(meals,key),target,key==='kcal'?'kcal':'g')}</div>`
+ }).join('')}</div><p class="sub">栄養はうららが写真から入力する推定値です。未入力分は合計に含みません。未入力 ${meals.filter(r=>Object.keys(targets).some(k=>r[k]==null)).length} 件</p>`)+
  card(`<details ${meals.length?'':'open'}><summary>＋ 食事を記録</summary><form data-kind="meal">
  <label>時刻<input required name="at_time" type="time" value="${new Date().toTimeString().slice(0,5)}"></label>
  <input type="hidden" name="tag"><p class="sub">タグ（複数選択可）</p>
@@ -26,7 +32,7 @@ extensions.food=async d=>{
  <label>メニュー<input name="note" maxlength="500" placeholder="例　鮭おにぎり、卵焼き"></label>
  <details><summary>栄養の推定値（あとから入力可）</summary>${nutrition({})}</details>
  <button class="primary">記録する</button></form></details>`)+
- settings('food',field('goal','目標 kcal',goal)+field('a','タンパク質 g',a))+cards.join('')
+ settings('food',field('goal','目標 kcal',goal)+field('a','タンパク質 g',a)+field('fat_goal','脂質 g',fat)+field('carbs_goal','炭水化物 g',carbs))+cards.join('')
 }
 async function saveMeal({id,file,...values}){
  for(const k in nutrients)values[k]=values[k]===''?null:Number(values[k])
