@@ -16,7 +16,12 @@
   *{ box-sizing:border-box; }
   body{ margin:0; font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; background:var(--bg); color:var(--ink); overflow-x:hidden; }
   header{ position:sticky; top:0; background:var(--bg); padding:12px 16px 8px; display:flex; align-items:center; justify-content:space-between; z-index:5; }
-  header h1{ font-size:17px; margin:0; }
+  #bell{ display:flex; align-items:center; gap:4px; min-height:40px; margin:0 6px 0 auto; flex:none; }
+  #bell:not(.on){ background:var(--warn); color:#231906; font-weight:bold; }
+  #bell.on{ color:var(--sub); }
+  #bell.hidden{ display:none; }
+  #notifyCard{ scroll-margin-top:64px; }
+  header h1{ font-size:clamp(13px, 4vw, 17px); margin:0; }
   header button{ border:1px solid var(--line); background:var(--card); border-radius:8px; padding:6px 10px; font-size:13px; }
   main{ padding:4px 16px 96px; max-width:560px; margin:0 auto; }
   .card{ background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin:10px 0; }
@@ -84,6 +89,12 @@
 <div id="appView" class="hidden">
   <header>
     <h1>れつうらチェックリスト</h1>
+    <button id="bell" aria-controls="notifyCard">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M18 8a6 6 0 0 0-12 0c0 6-3 7-3 9h18c0-2-3-3-3-9M10 21h4"/>
+      </svg>
+      <span id="bellLabel">通知</span>
+    </button>
     <button id="logoutBtn">ログアウト</button>
   </header>
   <main>
@@ -124,7 +135,7 @@
       </div>
 
       <div class="sect">通知</div>
-      <div class="card">
+      <div class="card" id="notifyCard" tabindex="-1" aria-label="通知設定">
         <div class="row"><span><b>この端末への通知</b></span><span class="sub" id="pushStatus">確認中…</span></div>
         <p class="sub" id="pushGuide" style="margin:6px 0 0;">通知を受け取りたい端末ごとに、ここでONにしてください</p>
         <p class="err" id="pushErr"></p>
@@ -329,6 +340,8 @@ async function registerServiceWorker(){
 }
 
 async function updatePushStatus(){
+  $("bell").classList.remove("on");
+  $("bellLabel").textContent = "通知";
   const status = $("pushStatus"), btn = $("pushBtn"), guide = $("pushGuide");
   if(!("Notification" in window) || !("PushManager" in window) || !("serviceWorker" in navigator)){
     status.textContent = "この開き方では使えません";
@@ -342,6 +355,8 @@ async function updatePushStatus(){
   try {
     const sub = await swRegistration.pushManager.getSubscription();
     if(sub){
+      $("bell").classList.add("on");
+      $("bellLabel").textContent = "通知ON";
       status.textContent = "通知ON済み（この端末）";
       btn.disabled = true;
       btn.textContent = "通知ON済み（この端末）";
@@ -420,6 +435,7 @@ async function saveNotifySettings(){
 }
 
 function legacyTab(name){
+  $("bell").classList.toggle("hidden", name !== "check" && name !== "week");
   $("tab-check").classList.toggle("hidden", name !== "check" && name !== "week");
   $("dailyList").classList.toggle("hidden", name !== "check");
   $("tab-history").classList.toggle("hidden", name !== "history");
@@ -430,6 +446,11 @@ function legacyTab(name){
 async function init(){
   setupLife();
   registerServiceWorker();
+  $("bell").addEventListener("click", () => {
+    const card = $("notifyCard");
+    card.focus({preventScroll:true});
+    card.scrollIntoView({block:"start"});
+  });
   $("pushBtn").addEventListener("click", enablePush);
   $("notifyEnabled").addEventListener("change", saveNotifySettings);
   $("notifyTime").addEventListener("change", saveNotifySettings);
