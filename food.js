@@ -1,6 +1,8 @@
 const escapeText=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const nutrients={kcal:'熱量 kcal',protein:'タンパク質 g',fat:'脂質 g',carbs:'炭水化物 g'}
 const nutrition=r=>`<div class="flex">${Object.entries(nutrients).map(([k,t])=>field(k,t,r[k],0)).join('')}</div>`
+const yen=value=>value==null?'—':value.toLocaleString('ja-JP')+'円'
+const costField=value=>`<label>食費（円・任意）<input type="number" inputmode="numeric" name="cost" min="0" max="2147483647" step="1" value="${value??''}"></label>`
 const photos=()=>sb.storage.from('checklist-meals')
 extensions.food=async d=>{
  const {goal=2600,a=120,fat_goal,carbs_goal}=await pref('food')
@@ -8,6 +10,8 @@ extensions.food=async d=>{
  const carbs=carbs_goal??Math.max(1,Math.round((goal-a*4-fat*9)/4))
  const targets={kcal:goal,protein:a,fat,carbs}
  const meals=await read(sb.from('meal_logs').select('*').eq('date',fmtDate(d)).order('at_time',{ascending:false}))
+ const missing=meals.filter(r=>r.cost==null).length
+ const totalCost=missing===meals.length?null:sum(meals,'cost')
  const cards=await Promise.all(meals.map(async r=>{
  let photo=''
  if(r.photo){
@@ -16,13 +20,15 @@ extensions.food=async d=>{
  }
  return card(`<div class="row"><b>${tagsOf(r).map(t=>'#'+escapeText(t)).join(' ')}</b>${escapeText(r.at_time.slice(0,5))}</div>${photo}<p>${escapeText(r.note)}</p>
  <p>${r.kcal??'—'} kcal　P ${r.protein??'—'} / F ${r.fat??'—'} / C ${r.carbs??'—'} g</p>
- <details><summary>推定値を入力・修正</summary><form data-kind="meal"><input type="hidden" name="id" value="${r.id}">${nutrition(r)}<button class="primary">推定値を保存</button></form></details>`)
+ <p><strong>食費　${yen(r.cost)}</strong></p>
+ <details><summary>食費・推定値を入力・修正</summary><form data-kind="meal"><input type="hidden" name="id" value="${r.id}">${costField(r.cost)}${nutrition(r)}<button class="primary">保存する</button></form></details>`)
  }))
  return card('<details class="tagSearch"><summary>タグで検索・絞り込み</summary><section></section></details>')+
  card(`<div class="mealTotals">${Object.entries(targets).map(([key,target])=>{
  const label=key==='kcal'?'エネルギー':nutrients[key].split(' ')[0]
  return `<div><strong>${label}</strong>${meter(sum(meals,key),target,key==='kcal'?'kcal':'g')}</div>`
- }).join('')}</div><p class="sub">栄養はうららが写真から入力する推定値です。未入力分は合計に含みません。未入力 ${meals.filter(r=>Object.keys(targets).some(k=>r[k]==null)).length} 件</p>`)+
+ }).join('')}</div><p class="sub">栄養はうららが写真から入力する推定値です。未入力分は合計に含みません。未入力 ${meals.filter(r=>Object.keys(targets).some(k=>r[k]==null)).length} 件</p>
+ <div class="row"><strong>1日の食費合計　${yen(totalCost)}</strong><span class="sub">${missing?`未入力 ${missing} 件`:""}</span></div>`)+
  card(`<details ${meals.length?'':'open'}><summary>＋ 食事を記録</summary><form data-kind="meal">
  <label>時刻<input required name="at_time" type="time" value="${new Date().toTimeString().slice(0,5)}"></label>
  <input type="hidden" name="tag"><p class="sub">タグ（複数選択可）</p>
@@ -30,13 +36,15 @@ extensions.food=async d=>{
  <div class="newTag"><input class="customTag" aria-label="新しいタグ" maxlength="40" placeholder="新しいタグ"><button type="button" class="small addTag">＋ 追加</button></div>
  <label>写真<input type="file" name="file" accept="image/*"></label>
  <label>メニュー<input name="note" maxlength="500" placeholder="例　鮭おにぎり、卵焼き"></label>
+ ${costField()}
  <details><summary>栄養の推定値（あとから入力可）</summary>${nutrition({})}</details>
  <button class="primary">記録する</button></form></details>`)+
  settings('food',field('goal','目標 kcal',goal)+field('a','タンパク質 g',a)+field('fat_goal','脂質 g',fat)+field('carbs_goal','炭水化物 g',carbs))+cards.join('')
 }
 async function saveMeal({id,file,...values}){
  for(const k in nutrients)values[k]=values[k]===''?null:Number(values[k])
- if(id)return read(sb.from('meal_logs').update(values).eq('id',id).select().single())
+ values.cost=values.cost===''?null:Number(values.cost)
+ if(!id){
  values.date=fmtDate(viewDate)
  if(file.size){
  const bitmap=await createImageBitmap(file)
@@ -49,7 +57,16 @@ async function saveMeal({id,file,...values}){
  values.photo=crypto.randomUUID()+'.jpg'
  await read(photos().upload(values.photo,blob,{contentType:'image/jpeg'}))
  }
- await read(sb.from('meal_logs').insert(values))
+ }
+ const save=()=>read(id?sb.from('meal_logs').update(values).eq('id',id).select().single():sb.from('meal_logs').insert(values))
+ try{return await save()}
+ catch(error){
+ if(!['PGRST204','42703'].includes(error.code)||!/\bcost\b/i.test(error.message))throw error
+ const cost=values.cost
+ delete values.cost
+ await save()
+ if(cost!=null)alert('食事は保存しました。食費はデータベースの更新後に再入力してください。')
+ }
 }
 const mealTags='寝る 起きた 料理 外食 朝食 昼食 夕食 買い飯 弁当 さたくま お菓子作り うらら お菓子 実家 間食 運動 ルーティン TODO 日常 AI日記 予定 パキちゃん 補食'.split(' ')
 const tagsOf=r=>r.tag.split('\n').filter(Boolean)
