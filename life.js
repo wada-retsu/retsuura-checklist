@@ -253,7 +253,7 @@ function bannerToy(i,n,goal,unit){
  const label=['習慣の達成数','摂取エネルギー','水分量','ランニング','睡眠時間','漫画の進捗'][i]
  const pct=goal>0&&n!=null?Math.round(100*n/goal):null
  const detail=pct==null?(n==null?'データなし':'記録済み'):n>=goal?'目標達成！':'あと '+Math.round((goal-n)*10)/10+' '+unit
- return `<div class="toy"><div>${label}</div><strong>${n==null?'—':+Number(n).toFixed(2)}</strong> ${goal>0?'/ '+Number(goal):''} ${unit}
+ return `<div class="toy"><div>${label}</div><strong${i===4?' style="font-size:clamp(22px,6.6vw,32px)"':''}>${i===4?duration(n):n==null?'—':+Number(n).toFixed(2)}</strong> ${goal>0?'/ '+(i===4?duration(goal):Number(goal)):''} ${i===4?'':unit}
  ${pct==null?'':'<div class="track"><div style="width:'+Math.max(0,Math.min(100,pct))+'%"></div></div>'}
  <div>${detail}　${pct==null?'':pct+'%'}</div>${art(i)}</div>`
 }

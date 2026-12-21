@@ -16,7 +16,7 @@ function relation(days,health,records,food){
  for(const [rows,n] of pairs)groups[+rows.some(r=>food?tagsOf(r).includes(key):r.item_key===key&&r.done)].push(n)
  if(groups.some(g=>g.length<3))continue
  const delta=Math.round(mean(groups[1])-mean(groups[0]))
- if(Math.abs(delta)>=10)return escapeText(label)+'の翌朝は睡眠が平均'+Math.abs(delta)+'分'+(delta>0?'長め':'短め')+'（あり'+groups[1].length+'日・なし'+groups[0].length+'日）'
+ if(Math.abs(delta)>=10)return escapeText(label)+'の翌朝は睡眠が平均'+duration(Math.abs(delta))+(delta>0?'長め':'短め')+'（あり'+groups[1].length+'日・なし'+groups[0].length+'日）'
  }
  return ''
 }
