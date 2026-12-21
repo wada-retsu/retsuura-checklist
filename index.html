@@ -6,11 +6,11 @@
 <title>れつうらチェックリスト</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="れつうらチェックリスト">
-<meta name="theme-color" content="#0b0d10">
+<meta name="theme-color" content="#10121c">
 <link rel="manifest" href="manifest.json?v=261216c">
 <link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <link rel="icon" type="image/png" href="icon-192-v2.png">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>html{background:#10121c}#startup{background:#83ebbf;color:#121929;padding:18px;border-radius:22px;margin:16px}</style>
 <style>
   :root{ --bg:#0b0d10; --card:#fff; --ink:#22252a; --sub:#6b7280; --line:#e7e2d9; --acc:#2f7d5b; --teal:#4E9A94; --warn:#d97706; --bad:#dc2626; }
   *{ box-sizing:border-box; }
@@ -62,9 +62,12 @@
   .switchrow{ display:flex; align-items:center; gap:8px; font-size:15px; color:var(--ink); margin:0; }
   .divider{ border-top:1px solid var(--line); margin:14px 0 2px; }
 </style>
-<link rel="stylesheet" href="life.css?v=motion2">
+
 </head>
 <body>
+<div id="startup" role="status"><b>れつうらチェックリスト</b><p>記録を読み込んでいます…</p></div>
+<link rel="stylesheet" href="life.css?v=toy1221a">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="document.getElementById('startup').textContent='通信を確認して再読み込みしてください。'"></script>
 
 <div id="loginView" class="center hidden">
   <h1 style="font-size:20px;">れつうらチェックリスト</h1>
@@ -105,7 +108,7 @@
     </div>
     <div style="text-align:center;" class="hidden" id="todayBtnWrap"><button id="todayBtn" style="border:1px solid var(--line); background:var(--card); border-radius:8px; padding:6px 14px; font-size:13px;">今日に戻る</button></div>
 
-    <div id="modes"></div><div id="insight"></div>
+    <div id="modes"></div><div id="summaryToy"></div><div id="insight"></div>
     <section id="life" class="hidden"></section>
     <section id="tab-check">
       <div id="dailyList">
@@ -199,7 +202,7 @@ function shiftDay(d, n){ const x = new Date(d); x.setDate(x.getDate()+n); return
 
 async function loadDay(){
   const ds = fmtDate(viewDate);
-  refreshLife();
+  const ready=refreshLife();
   $("tab-check").inert=true;
   const c = await sb.from("daily_checks").select("*").eq("date", ds);
   if(ds!==fmtDate(viewDate)) return;
@@ -211,6 +214,7 @@ async function loadDay(){
   $("tab-check").inert=false;
   if(!d.error && d.data) dayRow = d.data;
   render();
+  await ready;
 }
 
 function doneCount(){ return ALL_KEYS.filter(k => checks[k] && checks[k].done).length; }
@@ -441,7 +445,7 @@ function legacyTab(name){
   $("dailyList").classList.toggle("hidden", name !== "check");
   $("tab-history").classList.toggle("hidden", name !== "history");
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
-  if(name === "history") loadHistory();
+  if(name === "history") return loadHistory();
 }
 
 async function init(){
@@ -488,7 +492,7 @@ async function init(){
     if(error){ $("loginErr").textContent = "ログインできませんでした。メールとパスワードを確認してください"; return; }
     await boot();
   });
-  $("logoutBtn").addEventListener("click", async () => { await sb.auth.signOut(); location.reload(); });
+  $("logoutBtn").addEventListener("click", async () => { await sb.auth.signOut(); tracking=false; sessionStorage.removeItem("toyView"); location.reload(); });
   $("pwBtn").addEventListener("click", async () => {
     const pw = $("newPassword").value;
     if(!pw || pw.length < 6){ $("pwErr").textContent = "6文字以上で入力してください"; return; }
@@ -519,20 +523,24 @@ function setUserLabel(session){
 
 async function boot(){
   $("loginView").classList.add("hidden");
+  restoreView();
+  $("startup").hidden=true;
   $("appView").classList.remove("hidden");
   const { data } = await sb.auth.getSession();
   if(data.session) setUserLabel(data.session);
-  await loadDay();
+  const loading=loadDay(), initial=version;
+  await loading;
+  if(initial===version) restorePosition();
   await loadNotifySettings();
   await updatePushStatus();
 }
 
 </script>
-<script src="life.js?v=motion2"></script>
-<script src="food.js?v=261220cost"></script>
-<script src='sync.js?v=261216c'></script>
+<script src="life.js?v=toy1221a"></script>
+<script src="food.js?v=toy1221a"></script>
+<script src='sync.js?v=toy1221a'></script>
 <script src="scores.js?v=261216c"></script>
-<script>init()</script>
+<script>init().then(()=>{$("startup").hidden=true}).catch(()=>{$("startup").textContent="読み込めませんでした。通信を確認して再読み込みしてください。"})</script>
 </body>
 </html>
 

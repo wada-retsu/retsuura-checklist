@@ -23,7 +23,7 @@ extensions.food=async d=>{
  <p><strong>食費　${yen(r.cost)}</strong></p>
  <details><summary>食費・推定値を入力・修正</summary><form data-kind="meal"><input type="hidden" name="id" value="${r.id}">${costField(r.cost)}${nutrition(r)}<button class="primary">保存する</button></form></details>`)
  }))
- return card('<details class="tagSearch"><summary>タグで検索・絞り込み</summary><section></section></details>')+
+ return bannerToy(1,sum(meals,'kcal'),goal,'kcal')+card('<details class="tagSearch"><summary>タグで検索・絞り込み</summary><section></section></details>')+
  card(`<div class="mealTotals">${Object.entries(targets).map(([key,target])=>{
  const label=key==='kcal'?'エネルギー':nutrients[key].split(' ')[0]
  return `<div><strong>${label}</strong>${meter(sum(meals,key),target,key==='kcal'?'kcal':'g')}</div>`

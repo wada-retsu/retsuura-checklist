@@ -4,7 +4,7 @@ let active='week',version=0
 const panel=$('life')
 function setupLife(){
  const paths=['M4 4h16v16H4z M7 12l3 3 7-7','M4 3v7h6V3 M7 3v18 M19 21V3q-5 3-5 11h5','M12 2Q4 12 4 14a8 8 0 0 0 16 0Q20 12 12 2Z','M2 13h5l3-9 4 16 3-7h5','M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z','M3 21l5-1L21 7l-4-4L4 16z M14 6l4 4']
- document.querySelector('nav').innerHTML=Object.entries(tabs).map(([k,t],i)=>`<button data-tab="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="${paths[i]}"/></svg>${t}</button>`).join('')
+ document.querySelector('nav').innerHTML=Object.entries(tabs).map(([k,t],i)=>`<button style="--t:${palette[i]}" data-tab="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="${paths[i]}"/></svg>${t}</button>`).join('')
  $('modes').innerHTML=Object.entries(modes).map(([k,t])=>`<button data-mode="${k}">${t}</button>`).join('')
  $('modes').onclick=e=>{if(e.target.dataset.mode)showTab(e.target.dataset.mode,e.detail)}
 }
@@ -20,10 +20,12 @@ async function showTab(name,pointer){
   playMotion(document.querySelector('nav [data-tab="'+tab+'"] svg'),
    [{scale:'.9'},{scale:'1.14'},{scale:'1'}],220)
  }
+ rememberView()
  active=name
  window.scrollTo(0,0)
  const pending=refreshLife(),v=version
  await pending
+ if(v===version)restorePosition()
  if(enter && v===version)revealContent(name==='check'?$('dailyList'):name==='history'?$('tab-history'):panel)
 }
 const card=(html,c='')=>`<div class="card ${c}">${html}</div>`
@@ -48,19 +50,29 @@ async function refreshLife(){
  $('prevDay').textContent='← 前'+unit
  $('nextDay').textContent=(unit==='日'?'翌日':'次'+unit)+' →'
  $('dateLabel').textContent=dateLabel(d)
- $('insight').replaceChildren()
- renderScores(d,habit?'habit':k,v).catch(console.warn)
- legacyTab(k)
+ const index=habit?0:Object.keys(tabs).indexOf(k)
+ document.documentElement.style.setProperty('--acc',palette[index])
+ if(panel.dataset.view!==k)$('summaryToy').replaceChildren()
+ if(panel.dataset.view!==k)$('insight').replaceChildren()
+ const scoresReady=renderScores(d,habit?'habit':k,v).catch(console.warn)
+ const historyReady=legacyTab(k)
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===(habit?'check':k)))
  document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===k))
  panel.classList.toggle('hidden',['check','history'].includes(k))
- if(panel.classList.contains('hidden'))return
- panel.innerHTML=card('読み込み中…')
+ const changed=panel.dataset.view!==k
+ panel.dataset.view=k
+ if(panel.classList.contains('hidden'))return Promise.all([scoresReady,historyReady])
+ if(changed)panel.innerHTML=card('読み込み中…')
  try{
  const renderer={week:matrix,month:matrix,water:waterView,...extensions}[k]
  const html=renderer?await renderer(d,k):card('同期準備中')
- if(version===v)panel.innerHTML=html
- }catch(e){if(version===v)panel.innerHTML=card('読み込めません。通信・ログイン・追加SQLの適用状況を確認してください。<button class="secondary" data-action="retry">再試行</button>')}
+ if(version===v){
+  panel.innerHTML=html
+  const banner=panel.querySelector('.toy')
+  if(banner)$('summaryToy').replaceChildren(banner)
+ }
+ await scoresReady
+ }catch(e){if(version===v)$('summaryToy').replaceChildren();if(version===v)panel.innerHTML=card('読み込めません。通信・ログイン・追加SQLの適用状況を確認してください。<button class="secondary" data-action="retry">再試行</button>')}
 }
 async function matrix(d,k){
  const first=k==='week'?monday(d):new Date(d.getFullYear(),d.getMonth(),1)
@@ -73,7 +85,7 @@ async function matrix(d,k){
  const habits=SECTIONS.flatMap(s=>s.items)
  const today=fmtDate(new Date())
  const mark=x=>x===today?' class="today"':''
- if(k==='week')return card(`<div class="scroll gridWeek"><table><thead><tr><th>${days[0].slice(5)}〜${days[6].slice(5)}</th>${days.map((x,i)=>`<th${mark(x)}><button data-day="${x}" aria-current="${x===fmtDate(d)?'date':'false'}">${'月火水木金土日'[i]}<br>${+x.slice(-2)}</button></th>`).join('')}</tr></thead>
+ if(k==='week')return habitBanner(set,fmtDate(d))+card(`<div class="scroll gridWeek"><table><thead><tr><th>${days[0].slice(5)}〜${days[6].slice(5)}</th>${days.map((x,i)=>`<th${mark(x)}><button data-day="${x}" aria-current="${x===fmtDate(d)?'date':'false'}">${'月火水木金土日'[i]}<br>${+x.slice(-2)}</button></th>`).join('')}</tr></thead>
  <tbody>${habits.map(([key,t])=>`<tr><th>${t}</th>${days.map(x=>`<td${mark(x)}><button aria-label="${x} ${t}" aria-pressed="${set.has(x+key)}" data-action="habit" data-key="${key}" data-date="${x}" ${x>today?'disabled':''}>${set.has(x+key)?'✓':x>today?'':'·'}</button></td>`).join('')}</tr>`).join('')}</tbody></table></div>`,'matrix')
  const items=[...SECTIONS.flatMap(s=>s.items),['manga','漫画']]
  const rate=n=>elapsed.length?Math.round(100*n/elapsed.length)+'%':'—'
@@ -98,8 +110,8 @@ async function waterView(d){
  const day=rows.filter(r=>r.date===ds),total=sum(day,'ml')
  const amounts=days.map(x=>sum(rows.filter(r=>r.date===x),'ml'))
  const recorded=amounts.filter(Boolean)
- return weekCalendar(d,amounts,"水分量","ml",`連続 ${streak(d,x=>rows.some(r=>r.date===x))} 日　記録日平均 ${Math.round(recorded.reduce((a,b)=>a+b,0)/(recorded.length||1))} ml`)+
- card(meter(total,goal,'ml')+`<p>${total>=goal?'目標に届きました':'あと '+(goal-total)+' ml'}</p><div class="flex">${[a,b].map(n=>`<button data-action="drink" data-ml="${n}">＋ ${n} ml</button>`).join('')}</div>`,'hero')+
+ return bannerToy(2,total,goal,"ml")+weekCalendar(d,amounts,"水分量","ml",`連続 ${streak(d,x=>rows.some(r=>r.date===x))} 日　記録日平均 ${Math.round(recorded.reduce((a,b)=>a+b,0)/(recorded.length||1))} ml`)+
+ card(`<h3>飲んだ量を追加</h3><div class="flex">${[a,b].map(n=>`<button data-action="drink" data-ml="${n}">＋ ${n} ml</button>`).join('')}</div>`,'hero')+
  settings('water',field('goal','目標 ml',goal)+field('a','カップ 1 • ml',a)+field('b','カップ 2 • ml',b))+
  card(`<h3>記録 • ${day.length} 回</h3>`+day.map(r=>`<div class="histrow">${fmtTime(r.created_at)}　${r.ml} ml<button class="small" style="flex:none" data-action="undo" data-id="${r.id}">取り消す</button></div>`).join(''))
 }
@@ -147,6 +159,10 @@ panel.onclick=e=>{
  const done=b.getAttribute('aria-pressed')!=='true'
  b.setAttribute('aria-pressed',done)
  b.textContent=done?'✓':'·'
+ if(b.dataset.date===fmtDate(viewDate)){
+  const n=panel.querySelectorAll('[data-date="'+b.dataset.date+'"][aria-pressed=true]').length
+  $('summaryToy').innerHTML=bannerToy(0,n,TOTAL,'項目')
+ }
  if(e.detail)popCheck(b,done)
  renderScores(new Date(viewDate),'habit',v).catch(console.warn)
  }).catch(()=>alert('保存できませんでした。再試行してください。')).finally(()=>b.disabled=false)
@@ -245,3 +261,45 @@ reduceMotion.addEventListener('change',()=>{
   for(const a of document.getAnimations())if(a.id==='reveal')a.cancel()
  }
 })
+
+function art(t){return `<svg class="art" viewBox="0 0 140 130"><g fill="#fff" stroke="#192135" stroke-width="3" stroke-linejoin="round"><path d="M20 27l3 9 9 3-9 3-3 9-3-9-9-3 9-3zM115 84l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/><circle cx="113" cy="24" r="4" fill="#ff8ea7"/><ellipse cx="68" cy="114" rx="37" ry="5" fill="#172239" opacity=".15" stroke="none"/><g transform="rotate(9 68 65)"><path fill="${['#ffda62','#fff5d9','#e6faff','#ffda62','#ffe48b','#fff2cf'][t]}" stroke-width="4" d="${['M60 22Q68 8 76 22L88 44 112 48Q127 51 116 63L99 80 102 104Q102 116 89 110L68 99 46 110Q32 116 34 101L37 79 19 61Q10 50 25 47L48 44Z','M22 68a46 46 0 1 0 92 0a46 46 0 1 0-92 0','M68 13Q110 59 107 78A39 37 0 0 1 29 78Q26 59 68 13Z','M68 110Q-2 60 33 32Q51 19 68 40Q88 17 105 34Q135 61 68 110Z','M83 16A49 49 0 1 0 117 87Q56 89 83 16Z','M29 26Q29 18 39 18H95L110 35V101Q110 110 99 110H39Q29 110 29 99Z'][t]}"/><g transform="translate(${t===4?-13:0} 0)" fill="#192135"><ellipse cx="54" cy="62" rx="2" ry="5"/><ellipse cx="80" cy="62" rx="2" ry="5"/><path d="M61 72q6 10 13 0" fill="none" stroke-linecap="round"/><path stroke="#ff908d" stroke-width="6" stroke-linecap="round" d="M44 72h5m36 0h5"/></g></g></g></svg>`}
+const palette=['#83ebbf','#ffbd83','#86d6ff','#ff98ae','#b9a8ff','#ffdd77']
+function habitBanner(set,date){
+ return bannerToy(0,ALL_KEYS.filter(key=>set.has(date+key)).length,TOTAL,'項目')
+}
+function bannerToy(i,n,goal,unit){
+ const label=['習慣の達成数','摂取エネルギー','水分量','ランニング','睡眠時間','漫画の進捗'][i]
+ const pct=goal>0&&n!=null?Math.round(100*n/goal):null
+ const detail=pct==null?(n==null?'データなし':'記録済み'):n>=goal?'目標達成！':'あと '+Math.round((goal-n)*10)/10+' '+unit
+ return `<div class="toy"><div>${label}</div><strong>${n==null?'—':+Number(n).toFixed(2)}</strong> ${goal>0?'/ '+Number(goal):''} ${unit}
+ ${pct==null?'':'<div class="track"><div style="width:'+Math.max(0,Math.min(100,pct))+'%"></div></div>'}
+ <div>${detail}　${pct==null?'':pct+'%'}</div>${art(i)}</div>`
+}
+history.scrollRestoration='manual'
+let positions={},tracking=false,expanded={}
+function restoreView(){
+ try{
+  const state=JSON.parse(sessionStorage.getItem('toyView'))
+  if(state && (Object.hasOwn(modes,state.tab)||Object.hasOwn(tabs,state.tab))){
+   active=state.tab
+   positions=state.positions||{}
+   expanded=state.expanded||{}
+   if(state.today===fmtDate(new Date()))viewDate=new Date(state.date+'T00:00:00')
+  }
+ }catch{}
+ tracking=true
+}
+function rememberView(){
+ if(!tracking)return
+ positions[active]=scrollY
+ expanded[active]=Array.from(panel.querySelectorAll('details'),d=>d.open)
+ try{sessionStorage.setItem('toyView',JSON.stringify({tab:active,date:fmtDate(viewDate),today:fmtDate(new Date()),positions,expanded}))}catch{}
+}
+function restorePosition(){
+ panel.querySelectorAll('details').forEach((d,i)=>{
+  if(expanded[active]?.[i]!=null)d.open=expanded[active][i]
+ })
+ window.scrollTo(0,positions[active]||0)
+}
+addEventListener('pagehide',rememberView)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)rememberView()})
