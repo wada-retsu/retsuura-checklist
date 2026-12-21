@@ -144,14 +144,14 @@ const SECTIONS = [
     ["protein","プロテイン"],["breakfast","朝ご飯"],["med_morning","朝の薬"],["skincare","スキンケア"],["teeth","歯磨き"]
   ]},
   { name: "日中", items: [
-    ["duolingo","Duolingo"],["bowel","便"],["meditation","瞑想"],["med_noon","昼の薬"]
+    ["duolingo","Duolingo"],["bowel","便"],["med_noon","昼の薬"]
   ]},
   { name: "夜", items: [
-    ["med_night","夜の薬"],["bath","風呂"],["nightcare","夜ケア"],["dishes","洗い物"],["diary","日記"],["study","勉強"]
+    ["med_night","夜の薬"],["bath","風呂"],["nightcare","夜ケア"]
   ]}
 ];
 const ALL_KEYS = SECTIONS.flatMap(s => s.items.map(i => i[0]));
-const TOTAL = ALL_KEYS.length; // 20
+const TOTAL = ALL_KEYS.length;
 const WEEK = ["日","月","火","水","木","金","土"];
 
 const $ = id => document.getElementById(id);
@@ -346,7 +346,7 @@ async function boot(){
 <script src="life.js?v=sleep1221"></script>
 <script src="food.js?v=toy1221a"></script>
 <script src='sync.js?v=toy1221a'></script>
-<script src="scores.js?v=sleep1221"></script>
+<script src="scores.js?v=habit16-1221"></script>
 <script>init().then(()=>{$("startup").hidden=true}).catch(()=>{$("startup").textContent="読み込めませんでした。通信を確認して再読み込みしてください。"})</script>
 </body>
 </html>

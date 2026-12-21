@@ -39,12 +39,13 @@ async function renderScores(d,k,v){
  }
  }
  const spec={habit:['daily_checks','date,item_key,done'],food:['meal_logs','date,tag,kcal,protein'],water:['water_logs','date,ml'],art:['creation_daily','date,pages_done,pages_goal']}
- const [rows,healthRows,config]=await Promise.all([
+ const [records,healthRows,config]=await Promise.all([
  spec[k]?fetchRows(...spec[k]):[],
  ['habit','food','move','sleep'].includes(k)?fetchRows('health_daily','*').catch(()=>[]):[],
  ['food','water'].includes(k)?pref(k):{}
  ])
  if(version!==v||request!==scoreRequest)return
+ const rows=k==='habit'?records.filter(row=>ALL_KEYS.includes(row.item_key)):records
  const health=new Map(healthRows.map(r=>[r.date,r]))
  const averagePulse=mean(lookback.map(x=>health.get(x)?.resting_bpm).filter(n=>n>0).map(Number))
  function score(x){
@@ -53,7 +54,7 @@ async function renderScores(d,k,v){
  if(k==='move')return movement(r)
  if(k==='sleep')return r?.sleep_min==null?null:bounded(r.sleep_min/4.2)
  if(!logs.length)return null
- if(k==='habit')return logs.filter(row=>row.done&&ALL_KEYS.includes(row.item_key)).length*5
+ if(k==='habit')return bounded(100*logs.filter(row=>row.done).length/TOTAL)
  if(k==='water')return bounded(100*sum(logs,'ml')/(config.goal||2250))
  if(k==='art')return logs[0].pages_goal&&logs[0].pages_done!=null?bounded(100*logs[0].pages_done/logs[0].pages_goal):null
  const parts=['kcal','protein'].flatMap((field,i)=>logs.some(row=>row[field]!=null)?[bounded(100*sum(logs,field)/(i?config.a||120:config.goal||2600))]:[])
@@ -75,7 +76,7 @@ async function renderScores(d,k,v){
  home=`<div class="condition"><strong style="--tone:${tone(c)};--fill:${c||0}%"><span>${c??'—'}</span></strong><div><b>${day===today?'今日':'選択日'}のコンディション</b>　${tip}<br><small>${components.map(([t,s])=>t+' '+s).join(' ・ ')||'睡眠・前日活動などの記録なし'}</small></div></div>`
  }
  const label={habit:'習慣',water:'水分',move:'活動',food:'栄養',sleep:'睡眠',art:'創作'}[k]
- const basis={habit:'20項目の達成率',water:'目標量',move:'8,000歩または距離5km',food:'熱量・たんぱく質の目標',sleep:'7時間',art:'目標ページ数'}[k]
+ const basis={habit:TOTAL+'項目の達成率',water:'目標量',move:'8,000歩または距離5km',food:'熱量・たんぱく質の目標',sleep:'7時間',art:'目標ページ数'}[k]
  const note=['habit','food'].includes(k)?relation(lookback,health,rows,k==='food'):''
  $('insight').innerHTML=home+`<div class="trend"><b>${label} <em style="color:${tone(n)}">${n??'—'}</em></b><div>週平均 ${comparison(points)}<br>月平均 ${comparison(month.map(score))}</div><div class="spark">${points.map((p,i)=>`<span title="${week[i]}　${p??'—'}"><i style="height:${p==null?1:2+p*.21}px;background:${tone(p)}"></i>${'月火水木金土日'[i]}</span>`).join('')}</div></div><small>${basis} ・ 100点満点${note?'<br>'+note:''}</small>`
 }

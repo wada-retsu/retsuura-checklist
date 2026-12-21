@@ -15,10 +15,10 @@ https://wada-retsu.github.io/retsuura-checklist/
 - 日付を ← 前日 / 翌日 → で切り替えて、その日の項目をタップしてチェックします
   - チェックした時刻（例：7:12）が自動で記録・表示されます
   - もう一度タップするとチェックが外れ、時刻も消えます
-- 20項目は 朝（睡眠〜歯磨き）／日中（Duolingo〜昼の薬）／夜（夜の薬〜勉強）の3グループです
-- 「漫画」は20項目とは別枠のチェックで、その日の進み具合（例：ネーム 3ページ）をテキストで残せます
+- 16項目は 朝（睡眠〜歯磨き）／日中（Duolingo〜昼の薬）／夜（夜の薬〜夜ケア）の3グループです
+- 「漫画」は16項目とは別枠のチェックで、その日の進み具合（例：ネーム 3ページ）をテキストで残せます
 - その日の自由メモも残せます
-- 「履歴」タブで直近14日の達成数（x / 20）と漫画チェックの有無が見られます。タップするとその日に移動します
+- 「履歴」タブで直近14日の達成数（x / 16）と漫画チェックの有無が見られます。タップするとその日に移動します
 - 2人とも同じデータを見て、同じデータを編集できます（れつのルーティーンをうららさんに報告・共有する用途）
 
 ## 技術構成
@@ -36,7 +36,7 @@ https://wada-retsu.github.io/retsuura-checklist/
 - `daily_checks` — 日付×項目のチェック状態
   - `date` (date), `item_key` (text), `done` (boolean), `done_at` (timestamptz), `updated_by` (text)
   - 主キーは `(date, item_key)`、フロントエンドは toggle 時に upsert
-  - 項目キー: sleep, radio, run, muscle, water, protein, breakfast, med_morning, skincare, teeth, duolingo, bowel, meditation, med_noon, med_night, bath, nightcare, dishes, diary, study の20項目 ＋ 別枠の manga
+  - 項目キー: sleep, radio, run, muscle, water, protein, breakfast, med_morning, skincare, teeth, duolingo, bowel, med_noon, med_night, bath, nightcare の16項目 ＋ 別枠の manga
 - `checklist_days` — 日単位のテキスト
   - `date` (date, PK), `manga_note` (text), `memo` (text), `updated_by` (text), `updated_at` (timestamptz)
 
@@ -50,7 +50,7 @@ RLS は有効化し、authenticated ユーザーに全操作を許可するポ�
 
 ## 通知（Web Push）
 
-毎晩、その日の達成数（x / 20）を、登録した全端末にプッシュ通知で送ります。
+毎晩、その日の達成数（x / 16）を、登録した全端末にプッシュ通知で送ります。
 
 ### 仕組み
 

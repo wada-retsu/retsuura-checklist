@@ -13,8 +13,8 @@ const APP_URL = "https://wada-retsu.github.io/retsuura-checklist/";
 
 const CANONICAL_KEYS = [
   "sleep", "radio", "run", "muscle", "water", "protein", "breakfast",
-  "med_morning", "skincare", "teeth", "duolingo", "bowel", "meditation",
-  "med_noon", "med_night", "bath", "nightcare", "dishes", "diary", "study"
+  "med_morning", "skincare", "teeth", "duolingo", "bowel",
+  "med_noon", "med_night", "bath", "nightcare"
 ];
 
 if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY || !VAPID_PRIVATE_KEY) {
@@ -103,6 +103,7 @@ async function main() {
   const day = jstTodayString();
   const checks = await rest(`daily_checks?date=eq.${day}&select=item_key,done`);
   const doneSet = new Set((checks || []).filter((r) => r.done).map((r) => r.item_key));
+  const total = CANONICAL_KEYS.length;
   const count = CANONICAL_KEYS.filter((k) => doneSet.has(k)).length;
   const manga = doneSet.has("manga");
 
@@ -113,8 +114,8 @@ async function main() {
   }
 
   const body =
-    `今日は ${count} / 20 です` +
-    (count === 20 ? " 全部できた！🎉" : `（あと ${20 - count} 個）`) +
+    `今日は ${count} / ${total} です` +
+    (count === total ? " 全部できた！🎉" : `（あと ${total - count} 個）`) +
     (manga ? " 漫画もできたよ" : "");
   const payload = JSON.stringify({ title: "れつうらチェックリスト", body, url: APP_URL });
 
