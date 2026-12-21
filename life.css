@@ -1,11 +1,8 @@
 ﻿nav button{font-size:12px;padding:9px 0}
 nav svg{display:block;width:23px;height:23px;margin:0 auto 3px}
 nav button.on{color:var(--acc);background:#ecf6ef;border-radius:14px}
-#modes,.flex,.week{display:flex;gap:6px}
-#modes{padding:4px;background:#eae7df;border-radius:14px;margin-top:14px}
-#modes button,.flex button,.small{border:0;border-radius:11px;background:#e2f2ec;padding:11px 6px;color:#21664d;font-weight:bold;flex:1}
-#modes button{background:none;color:#64655e}
-#modes .active{background:white;color:var(--acc)}
+.flex,.week{display:flex;gap:6px}
+.flex button,.small{border:0;border-radius:11px;background:#e2f2ec;padding:11px 6px;color:#21664d;font-weight:bold;flex:1}
 #life{overflow-wrap:anywhere}
 #life h2{font-size:19px;margin:18px 0 8px}
 #life h3{font-size:15px;margin:4px 0 10px}
@@ -16,25 +13,22 @@ nav button.on{color:var(--acc);background:#ecf6ef;border-radius:14px}
 .hero .bar div,.week i{background:#409ec1}
 .week{align-items:end;justify-content:space-around;text-align:center;font-size:11px;margin-top:16px}
 .week i{display:block;width:18px;border-radius:6px;margin:5px auto}
-.scroll{overflow:auto;max-height:57vh}
 .scroll table{border-spacing:3px;font-size:12px;text-align:center}
 .scroll th,.scroll td{min-width:28px;height:30px;background:#f6f5f1;border-radius:6px}
 .scroll th:first-child{position:sticky;left:0;background:white;min-width:88px;text-align:left}
-.scroll thead{position:sticky;top:0;z-index:1}
+.gridWeek thead{position:sticky;top:calc(44px + env(safe-area-inset-top));z-index:1;background:var(--card)}
 .scroll .yes{background:#338369;color:white}
 .scroll small{display:block;color:var(--sub)}
 main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 button{cursor:pointer}
 #life select{padding:10px;background:white;border:1px solid var(--line);border-radius:10px;width:100%;font-size:16px}
-#modes.hidden{display:none}
 
 :root{color-scheme:dark;--bg:#0b0d10;--card:#181c21;--ink:#f3f6fa;--sub:#b2bcc8;--line:#353e48;--acc:#77e5bb;--teal:#56c9b4;--warn:#ffc161;--bad:#ff9097}
 button{color:var(--ink)}
 input,textarea,.secondary,.box,.scroll th:first-child{background:var(--bg)}
-.primary,.checkrow.done .box,#mangaBox{color:#08241e}
-.bar,#modes,.scroll th,.scroll td{background:#293039}
-nav button.on,#modes .active,.flex button,.small{background:#193b34;color:var(--acc)}
-#modes button{color:var(--sub)}
+.primary,.checkrow.done .box{color:#08241e}
+.bar,.scroll th,.scroll td{background:#293039}
+nav button.on,.flex button,.small{background:#193b34;color:var(--acc)}
 .scroll .yes{background:#216450}
 .hero{background:linear-gradient(120deg,#142b37,#17212b);color:#e0f6ff;border-color:#294653}
 .hero .bar div{background:#69ccec}
@@ -61,10 +55,7 @@ nav button.on,#modes .active,.flex button,.small{background:#193b34;color:var(--
 main{max-width:1120px;padding:0 5px calc(72px + env(safe-area-inset-bottom))}
 header{padding:6px 9px}
 .card{padding:10px;margin:6px 0}
-#modes{margin:4px 0;padding:2px}
-#modes button{padding:7px 2px;font-size:14px}
 .matrix{padding:3px;border-radius:9px}
-.matrix .scroll{max-height:calc(100dvh - 115px)}
 .matrix table{width:100%;border-spacing:2px}
 .matrix td,.matrix th{min-width:34px;padding:0;height:34px}
 .matrix th:first-child{min-width:88px;padding-left:4px}
@@ -101,7 +92,6 @@ body:has(.gridWeek) #insight{padding-block:3px}
 @media(min-width:750px){.gridWeek th:first-child{width:155px;font-size:14px}}
 body:has(.gridWeek) header{padding-block:2px}
 body:has(.gridWeek) .daybar{margin-block:3px}
-body:has(.gridWeek) #modes button{padding-block:4px}
 body:has(.gridWeek) .condition{margin-bottom:1px;padding-bottom:2px}
 .gridWeek thead button{padding-block:1px}
 
@@ -118,7 +108,6 @@ body:has(.gridWeek) .condition{margin-bottom:1px;padding-bottom:2px}
 }
 header{padding-top:calc(6px + env(safe-area-inset-top))}
 body:has(.gridWeek) header{padding-top:calc(2px + env(safe-area-inset-top))}
-.matrix .scroll{max-height:calc(100dvh - 115px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
 @media(prefers-reduced-motion:no-preference){
   :is(button,summary,.checkrow .box,.toggle){
     transition:transform 210ms cubic-bezier(.2,1.55,.4,1);
@@ -140,7 +129,7 @@ header button,.daybar button{border-radius:13px;min-height:36px}
 .track div{height:100%;background:#192135;border-radius:inherit}
 nav{padding:6px 7px calc(6px + env(safe-area-inset-bottom));gap:3px;box-shadow:0 -6px 22px #08091833}
 nav button{border-radius:16px;padding:7px 0;font-weight:bold;color:var(--t)}
-nav button.on,#modes .active,.flex button{background:var(--t,var(--acc));color:#121929}
+nav button.on,.flex button{background:var(--t,var(--acc));color:#121929}
 nav svg{stroke-linecap:round}
 button:active{transform:scale(.94)}
 .matrix{padding:7px}

@@ -20,7 +20,9 @@
   #bell:not(.on){ background:var(--warn); color:#231906; font-weight:bold; }
   #bell.on{ color:var(--sub); }
   #bell.hidden{ display:none; }
-  #notifyCard{ scroll-margin-top:64px; }
+  #notifyCard{width:min(90vw,420px);margin:auto;color:var(--ink);max-height:90dvh}
+  #notifyCard::backdrop{background:#0009}
+  html:has(#notifyCard[open]){overflow:hidden}
   header h1{ font-size:clamp(13px, 4vw, 17px); margin:0; }
   header button{ border:1px solid var(--line); background:var(--card); border-radius:8px; padding:6px 10px; font-size:13px; }
   main{ padding:4px 16px 96px; max-width:560px; margin:0 auto; }
@@ -66,7 +68,7 @@
 </head>
 <body>
 <div id="startup" role="status"><b>れつうらチェックリスト</b><p>記録を読み込んでいます…</p></div>
-<link rel="stylesheet" href="life.css?v=toy1221a">
+<link rel="stylesheet" href="life.css?v=week1221b">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="document.getElementById('startup').textContent='通信を確認して再読み込みしてください。'"></script>
 
 <div id="loginView" class="center hidden">
@@ -92,7 +94,7 @@
 <div id="appView" class="hidden">
   <header>
     <h1>れつうらチェックリスト</h1>
-    <button id="bell" aria-controls="notifyCard">
+    <button id="bell" aria-haspopup="dialog" aria-controls="notifyCard">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M18 8a6 6 0 0 0-12 0c0 6-3 7-3 9h18c0-2-3-3-3-9M10 21h4"/>
       </svg>
@@ -108,37 +110,11 @@
     </div>
     <div style="text-align:center;" class="hidden" id="todayBtnWrap"><button id="todayBtn" style="border:1px solid var(--line); background:var(--card); border-radius:8px; padding:6px 14px; font-size:13px;">今日に戻る</button></div>
 
-    <div id="modes"></div><div id="summaryToy"></div><div id="insight"></div>
-    <section id="life" class="hidden"></section>
-    <section id="tab-check">
-      <div id="dailyList">
-        <div class="card" id="progressCard"></div>
-        <div id="checklistBody"></div>
-      </div>
-      <p class="err" id="checkErr"></p>
-
-      <div class="sect">創作</div>
-      <div class="card">
-        <div class="checkrow" id="mangaRow">
-          <div class="box" id="mangaBox"></div>
-          <div class="label">漫画</div>
-          <div class="time" id="mangaTime"></div>
-        </div>
-        <label>今日の漫画の進み具合</label>
-        <input id="mangaNote" type="text" placeholder="例：ネーム 3ページ">
-        <p class="okmsg" id="mangaMsg"></p>
-        <button class="secondary" id="mangaSaveBtn" style="margin-top:2px;">進み具合を保存</button>
-      </div>
-
-      <div class="sect">メモ</div>
-      <div class="card">
-        <textarea id="dayMemo" placeholder="その日のメモ（自由）"></textarea>
-        <p class="okmsg" id="memoMsg"></p>
-        <button class="secondary" id="memoSaveBtn" style="margin-top:2px;">メモを保存</button>
-      </div>
-
-      <div class="sect">通知</div>
-      <div class="card" id="notifyCard" tabindex="-1" aria-label="通知設定">
+    <div id="summaryToy"></div><div id="insight"></div>
+    <section id="life"></section>
+  </main>
+    <dialog class="card" id="notifyCard" aria-label="通知設定">
+        <form method="dialog" class="row"><b>通知設定</b><button class="small" style="flex:none">閉じる</button></form>
         <div class="row"><span><b>この端末への通知</b></span><span class="sub" id="pushStatus">確認中…</span></div>
         <p class="sub" id="pushGuide" style="margin:6px 0 0;">通知を受け取りたい端末ごとに、ここでONにしてください</p>
         <p class="err" id="pushErr"></p>
@@ -152,16 +128,7 @@
         <input type="time" id="notifyTime" value="21:30">
         <p class="okmsg" id="notifyMsg"></p>
         <p class="sub" style="margin:0;">時刻とON／OFFは、2人で共有の設定です（どちらが変えても両方に反映されます）</p>
-      </div>
-    </section>
-
-    <section id="tab-history" class="hidden">
-      <div class="card">
-        <div class="row"><span><b>直近14日</b></span><span class="sub">タップでその日へ</span></div>
-        <div id="historyBody" style="margin-top:6px;"></div>
-      </div>
-    </section>
-  </main>
+    </dialog>
   <nav aria-label="記録"></nav>
 </div>
 
@@ -189,8 +156,6 @@ const WEEK = ["日","月","火","水","木","金","土"];
 
 const $ = id => document.getElementById(id);
 let viewDate = startOfDay(new Date());
-let checks = {}; // item_key -> row
-let dayRow = null;
 let currentUserLabel = "";
 
 function startOfDay(d){ const x = new Date(d); x.setHours(0,0,0,0); return x; }
@@ -200,129 +165,7 @@ function isToday(d){ return fmtDate(d) === fmtDate(new Date()); }
 function fmtTime(ts){ if(!ts) return ""; const d = new Date(ts); return d.getHours()+":"+String(d.getMinutes()).padStart(2,"0"); }
 function shiftDay(d, n){ const x = new Date(d); x.setDate(x.getDate()+n); return x; }
 
-async function loadDay(){
-  const ds = fmtDate(viewDate);
-  const ready=refreshLife();
-  $("tab-check").inert=true;
-  const c = await sb.from("daily_checks").select("*").eq("date", ds);
-  if(ds!==fmtDate(viewDate)) return;
-  checks={}; dayRow=null;
-  if(!c.error && c.data) c.data.forEach(r => { checks[r.item_key] = r; });
-  else if(c.error) $("checkErr").textContent = "読み込みに失敗しました：" + c.error.message;
-  const d = await sb.from("checklist_days").select("*").eq("date", ds).maybeSingle();
-  if(ds!==fmtDate(viewDate)) return;
-  $("tab-check").inert=false;
-  if(!d.error && d.data) dayRow = d.data;
-  render();
-  await ready;
-}
-
-function doneCount(){ return ALL_KEYS.filter(k => checks[k] && checks[k].done).length; }
-
-function render(){
-  $("dateLabel").textContent = dateLabel(viewDate) + (isToday(viewDate) ? "" : "");
-  $("todayBtnWrap").classList.toggle("hidden", isToday(viewDate));
-  const n = doneCount();
-  const pct = Math.round(n / TOTAL * 100);
-  $("progressCard").innerHTML =
-    `<div class="row"><span>${isToday(viewDate) ? "今日の達成" : dateLabel(viewDate)+"の達成"}</span><span class="num"><span class="big">${n} / ${TOTAL}</span> <span class="sub">${pct}%</span></span></div>` +
-    `<div class="bar${n===TOTAL ? " full" : ""}"><div style="width:${pct}%"></div></div>` +
-    (n===TOTAL ? `<div style="color:var(--acc); font-weight:700; margin-top:6px;">全部できた！🎉</div>` : `<div class="sub">あと ${TOTAL-n} 個</div>`);
-
-  $("checklistBody").innerHTML = SECTIONS.map(sec =>
-    `<div class="sect">${sec.name}</div><div class="card" style="margin-top:4px;">` +
-    sec.items.map(([key,label]) => {
-      const r = checks[key];
-      const done = !!(r && r.done);
-      return `<div class="checkrow${done ? " done" : ""}" data-key="${key}">
-        <div class="box">${done ? "✓" : ""}</div>
-        <div class="label">${label}</div>
-        <div class="time">${done && r.done_at ? fmtTime(r.done_at) : ""}</div>
-      </div>`;
-    }).join("") + `</div>`
-  ).join("");
-  document.querySelectorAll(".checkrow[data-key]").forEach(el =>
-    el.addEventListener("click", e => toggleItem(el.dataset.key,e.detail)));
-
-  const m = checks["manga"];
-  const mDone = !!(m && m.done);
-  $("mangaRow").classList.toggle("done", mDone);
-  $("mangaBox").textContent = mDone ? "✓" : "";
-  $("mangaRow").style.cssText = mDone ? "" : "";
-  // reuse .checkrow.done styling for the box
-  $("mangaBox").style.background = mDone ? "var(--teal)" : "var(--card)";
-  $("mangaBox").style.borderColor = mDone ? "var(--teal)" : "var(--line)";
-  $("mangaTime").textContent = mDone && m.done_at ? fmtTime(m.done_at) : "";
-  $("mangaNote").value = dayRow && dayRow.manga_note ? dayRow.manga_note : "";
-  $("dayMemo").value = dayRow && dayRow.memo ? dayRow.memo : "";
-}
-
-async function toggleItem(key,pointer){
-  const ds = fmtDate(viewDate);
-  const cur = checks[key];
-  const done = !(cur && cur.done);
-  const row = {
-    date: ds, item_key: key, done: done,
-    done_at: done ? new Date().toISOString() : null,
-    updated_by: currentUserLabel || null
-  };
-  // optimistic
-  checks[key] = row;
-  if(key === "manga") renderMangaOnly(); else render();
-  if(pointer) popCheck(key==="manga" ? $("mangaBox") : document.querySelector(`.checkrow[data-key="${key}"] .box`),done);
-  $("checkErr").textContent = "";
-  const res = await sb.from("daily_checks").upsert(row, { onConflict: "date,item_key" });
-  if(!res.error && active==="check")refreshLife();
-  if(res.error){
-    // revert by reloading the truth
-    $("checkErr").textContent = "保存できませんでした：" + res.error.message;
-    await loadDay();
-  }
-}
-function renderMangaOnly(){ render(); }
-
-async function saveDayFields(){
-  const ds = fmtDate(viewDate);
-  const row = {
-    date: ds,
-    manga_note: $("mangaNote").value.trim() || null,
-    memo: $("dayMemo").value.trim() || null,
-    updated_by: currentUserLabel || null,
-    updated_at: new Date().toISOString()
-  };
-  const res = await sb.from("checklist_days").upsert(row, { onConflict: "date" });
-  return res;
-}
-
-async function loadHistory(){
-  const today = startOfDay(new Date());
-  const from = fmtDate(shiftDay(today, -13));
-  const to = fmtDate(today);
-  const c = await sb.from("daily_checks").select("*").gte("date", from).lte("date", to);
-  const byDate = {};
-  if(!c.error && c.data) c.data.forEach(r => { (byDate[r.date] = byDate[r.date] || {})[r.item_key] = r; });
-  const rows = [];
-  for(let i = 0; i < 14; i++){
-    const d = shiftDay(today, -i);
-    const ds = fmtDate(d);
-    const dayChecks = byDate[ds] || {};
-    const n = ALL_KEYS.filter(k => dayChecks[k] && dayChecks[k].done).length;
-    const manga = !!(dayChecks["manga"] && dayChecks["manga"].done);
-    rows.push(`<div class="histrow" data-date="${ds}">
-      <span>${dateLabel(d)}${i===0 ? ' <span class="sub">今日</span>' : ""}</span>
-      <span class="num"><b>${n} / ${TOTAL}</b>${manga ? ' <span style="color:var(--acc);">漫画 ✓</span>' : ""}</span>
-    </div>`);
-  }
-  $("historyBody").innerHTML = rows.join("");
-  document.querySelectorAll(".histrow").forEach(el => el.addEventListener("click", () => {
-    const [y,m,dd] = el.dataset.date.split("-").map(Number);
-    viewDate = new Date(y, m-1, dd);
-    showTab("check");
-    loadDay();
-  }));
-}
-
-// ---- Web Push ----
+function loadDay(){ return refreshLife(); }
 let swRegistration = null;
 
 function urlBase64ToUint8Array(base64String){
@@ -439,23 +282,10 @@ async function saveNotifySettings(){
   $("notifyMsg").textContent = "設定を保存しました";
 }
 
-function legacyTab(name){
-  $("bell").classList.toggle("hidden", name !== "check" && name !== "week");
-  $("tab-check").classList.toggle("hidden", name !== "check" && name !== "week");
-  $("dailyList").classList.toggle("hidden", name !== "check");
-  $("tab-history").classList.toggle("hidden", name !== "history");
-  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
-  if(name === "history") return loadHistory();
-}
-
 async function init(){
   setupLife();
   registerServiceWorker();
-  $("bell").addEventListener("click", () => {
-    const card = $("notifyCard");
-    card.focus({preventScroll:true});
-    card.scrollIntoView({block:"start"});
-  });
+  $("bell").addEventListener("click", () => $("notifyCard").showModal());
   $("pushBtn").addEventListener("click", enablePush);
   $("notifyEnabled").addEventListener("change", saveNotifySettings);
   $("notifyTime").addEventListener("change", saveNotifySettings);
@@ -463,29 +293,6 @@ async function init(){
   $("prevDay").addEventListener("click", () => { viewDate = navigateDate(-1); loadDay(); });
   $("nextDay").addEventListener("click", () => { viewDate = navigateDate(1); loadDay(); });
   $("todayBtn").addEventListener("click", () => { viewDate = startOfDay(new Date()); loadDay(); });
-  $("mangaRow").addEventListener("click", e => toggleItem("manga",e.detail));
-  $("mangaSaveBtn").addEventListener("click", async () => {
-    $("mangaMsg").textContent = "";
-    const res = await saveDayFields();
-    if(res.error){ $("checkErr").textContent = "保存できませんでした：" + res.error.message; return; }
-    $("mangaMsg").textContent = "保存しました";
-    const d = await sb.from("checklist_days").select("*").eq("date", fmtDate(viewDate)).maybeSingle();
-    if(!d.error) dayRow = d.data;
-  });
-  $("mangaNote").addEventListener("blur", async () => {
-    const cur = dayRow && dayRow.manga_note ? dayRow.manga_note : "";
-    if($("mangaNote").value.trim() === cur) return;
-    const res = await saveDayFields();
-    if(!res.error) $("mangaMsg").textContent = "保存しました";
-  });
-  $("memoSaveBtn").addEventListener("click", async () => {
-    $("memoMsg").textContent = "";
-    const res = await saveDayFields();
-    if(res.error){ $("checkErr").textContent = "保存できませんでした：" + res.error.message; return; }
-    $("memoMsg").textContent = "保存しました";
-    const d = await sb.from("checklist_days").select("*").eq("date", fmtDate(viewDate)).maybeSingle();
-    if(!d.error) dayRow = d.data;
-  });
   $("loginBtn").addEventListener("click", async () => {
     $("loginErr").textContent = "";
     const { error } = await sb.auth.signInWithPassword({ email: $("loginEmail").value.trim(), password: $("loginPassword").value });
@@ -536,7 +343,7 @@ async function boot(){
 }
 
 </script>
-<script src="life.js?v=toy1221a"></script>
+<script src="life.js?v=week1221b"></script>
 <script src="food.js?v=toy1221a"></script>
 <script src='sync.js?v=toy1221a'></script>
 <script src="scores.js?v=261216c"></script>
