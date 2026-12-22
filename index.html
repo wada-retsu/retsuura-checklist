@@ -68,7 +68,7 @@
 </head>
 <body>
 <div id="startup" role="status"><b>れつうらチェックリスト</b><p>記録を読み込んでいます…</p></div>
-<link rel="stylesheet" href="life.css?v=week1221b">
+<link rel="stylesheet" href="life.css?v=bars1222">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="document.getElementById('startup').textContent='通信を確認して再読み込みしてください。'"></script>
 
 <div id="loginView" class="center hidden">
@@ -110,7 +110,7 @@
     </div>
     <div style="text-align:center;" class="hidden" id="todayBtnWrap"><button id="todayBtn" style="border:1px solid var(--line); background:var(--card); border-radius:8px; padding:6px 14px; font-size:13px;">今日に戻る</button></div>
 
-    <div id="summaryToy"></div><div id="insight"></div>
+    <div id="summaryToy"></div>
     <section id="life"></section>
   </main>
     <dialog class="card" id="notifyCard" aria-label="通知設定">
@@ -343,10 +343,10 @@ async function boot(){
 }
 
 </script>
-<script src="life.js?v=sleep1221"></script>
-<script src="food.js?v=toy1221a"></script>
-<script src='sync.js?v=toy1221a'></script>
-<script src="scores.js?v=habit16-1221"></script>
+<script src="life.js?v=bars1222"></script>
+<script src="food.js?v=bars1222"></script>
+<script src='sync.js?v=bars1222'></script>
+<script src="scores.js?v=bars1222"></script>
 <script>init().then(()=>{$("startup").hidden=true}).catch(()=>{$("startup").textContent="読み込めませんでした。通信を確認して再読み込みしてください。"})</script>
 </body>
 </html>

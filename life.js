@@ -28,11 +28,6 @@ const card=(html,c='')=>`<div class="card ${c}">${html}</div>`
 const range=(d,n)=>Array.from({length:n},(_,i)=>fmtDate(shiftDay(d,i)))
 const monday=d=>shiftDay(d,-((d.getDay()+6)%7))
 const sum=(rows,k)=>rows.reduce((a,r)=>a+Number(r[k]||0),0)
-function streak(d,test){
- let n=0
- while(n<31 && test(fmtDate(shiftDay(d,-n))))n++
- return n+(n===31?'+':'')
-}
 async function read(query){
  const {data,error}=await query
  if(error)throw error
@@ -50,8 +45,6 @@ async function refreshLife(){
  const index=habit?0:Object.keys(tabs).indexOf(k)
  document.documentElement.style.setProperty('--acc',palette[index])
  if(panel.dataset.view!==k)$('summaryToy').replaceChildren()
- if(panel.dataset.view!==k)$('insight').replaceChildren()
- const scoresReady=renderScores(d,habit?'habit':k,v).catch(console.warn)
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===(habit?'check':k)))
  const changed=panel.dataset.view!==k
  panel.dataset.view=k
@@ -64,7 +57,6 @@ async function refreshLife(){
   const banner=panel.querySelector('.toy')
   if(banner)$('summaryToy').replaceChildren(banner)
  }
- await scoresReady
  }catch(e){if(version===v)$('summaryToy').replaceChildren();if(version===v)panel.innerHTML=card('読み込めません。通信・ログイン・追加SQLの適用状況を確認してください。<button class="secondary" data-action="retry">再試行</button>')}
 }
 async function matrix(d){
@@ -74,7 +66,7 @@ async function matrix(d){
  const habits=SECTIONS.flatMap(s=>s.items)
  const today=fmtDate(new Date())
  const mark=x=>x===today?' class="today"':''
- return habitBanner(set,fmtDate(d))+card(`<div class="scroll gridWeek"><table><thead><tr><th>${days[0].slice(5)}〜${days[6].slice(5)}</th>${days.map((x,i)=>`<th${mark(x)}><button data-day="${x}" aria-current="${x===fmtDate(d)?'date':'false'}">${'月火水木金土日'[i]}<br>${+x.slice(-2)}</button></th>`).join('')}</tr></thead>
+ return habitBanner(set,fmtDate(d))+card(`<div class="scroll gridWeek"><table><thead><tr><th>${days[0].slice(5)}〜${days[6].slice(5)}</th>${days.map((x,i)=>`<th${mark(x)}>${dayBar(x,percent(ALL_KEYS.filter(key=>set.has(x+key)).length,TOTAL))}<button data-day="${x}" aria-current="${x===fmtDate(d)?'date':'false'}">${'月火水木金土日'[i]}<br>${+x.slice(-2)}</button></th>`).join('')}</tr></thead>
  <tbody>${habits.map(([key,t])=>`<tr><th>${t}</th>${days.map(x=>`<td${mark(x)}><button aria-label="${x} ${t}" aria-pressed="${set.has(x+key)}" data-action="habit" data-key="${key}" data-date="${x}" ${x>today?'disabled':''}>${set.has(x+key)?'✓':x>today?'':'·'}</button></td>`).join('')}</tr>`).join('')}</tbody></table></div>`,'matrix')
 }
 function meter(n,goal,unit){
@@ -92,19 +84,17 @@ async function waterView(d){
  const rows=await read(sb.from('water_logs').select('*').gte('date',fmtDate(shiftDay(d,-30))).lte('date',days[6]).order('created_at',{ascending:false}))
  const day=rows.filter(r=>r.date===ds),total=sum(day,'ml')
  const amounts=days.map(x=>sum(rows.filter(r=>r.date===x),'ml'))
- const recorded=amounts.filter(Boolean)
- return bannerToy(2,total,goal,"ml")+weekCalendar(d,amounts,"水分量","ml",`連続 ${streak(d,x=>rows.some(r=>r.date===x))} 日　記録日平均 ${Math.round(recorded.reduce((a,b)=>a+b,0)/(recorded.length||1))} ml`)+
+ return bannerToy(2,total,goal,"ml")+weekCalendar(d,amounts,"水分量","ml",amounts.map(n=>percent(n,goal)))+
  card(`<h3>飲んだ量を追加</h3><div class="flex">${[a,b].map(n=>`<button data-action="drink" data-ml="${n}">＋ ${n} ml</button>`).join('')}</div>`,'hero')+
  settings('water',field('goal','目標 ml',goal)+field('a','カップ 1 • ml',a)+field('b','カップ 2 • ml',b))+
  card(`<h3>記録 • ${day.length} 回</h3>`+day.map(r=>`<div class="histrow">${fmtTime(r.created_at)}　${r.ml} ml<button class="small" style="flex:none" data-action="undo" data-id="${r.id}">取り消す</button></div>`).join(''))
 }
 
-function weekCalendar(d,values,title,unit,caption=''){
+function weekCalendar(d,values,title,unit,points){
  const days=range(monday(d),7)
  return card(`<div class="row"><b>${title}（${unit}）</b><span class="sub">${days[0].slice(5)} 〜 ${days[6].slice(5)}</span></div>
  <div class="calendar">${days.map((x,i)=>`<button data-day="${x}" aria-pressed="${x===fmtDate(d)}">
- ${'月火水木金土日'[i]}<strong>${Number(x.slice(-2))}</strong>${unit==='ml'?`<i class="volume"><i style="height:${100*values[i]/Math.max(1,...values)}%"></i></i>`:''}<span>${escapeText(values[i]??'—')}</span></button>`).join('')}</div>
- ${caption?'<div class="sub">'+caption+'</div>':''}`,'calendarCard')
+ ${dayBar(x,points[i])}${"月火水木金土日"[i]}<strong>${Number(x.slice(-2))}</strong><span>${escapeText(values[i]??"—")}</span></button>`).join("")}</div>`,"calendarCard")
 }
 panel.addEventListener('click',e=>{
  const day=e.target.closest('[data-day]')?.dataset.day
@@ -141,12 +131,13 @@ panel.onclick=e=>{
  const done=b.getAttribute('aria-pressed')!=='true'
  b.setAttribute('aria-pressed',done)
  b.textContent=done?'✓':'·'
+ const n=panel.querySelectorAll('[data-date="'+b.dataset.date+'"][aria-pressed=true]').length
+ const header=panel.querySelector('[data-day="'+b.dataset.date+'"]')
+ header.previousElementSibling.outerHTML=dayBar(b.dataset.date,percent(n,TOTAL))
  if(b.dataset.date===fmtDate(viewDate)){
-  const n=panel.querySelectorAll('[data-date="'+b.dataset.date+'"][aria-pressed=true]').length
   $('summaryToy').innerHTML=bannerToy(0,n,TOTAL,'項目')
  }
  if(e.detail)popCheck(b,done)
- renderScores(new Date(viewDate),'habit',v).catch(console.warn)
  }).catch(()=>alert('保存できませんでした。再試行してください。')).finally(()=>b.disabled=false)
  return
  }

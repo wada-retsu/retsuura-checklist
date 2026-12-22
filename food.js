@@ -9,7 +9,13 @@ extensions.food=async d=>{
  const fat=fat_goal??Math.max(1,Math.round(goal*0.25/9))
  const carbs=carbs_goal??Math.max(1,Math.round((goal-a*4-fat*9)/4))
  const targets={kcal:goal,protein:a,fat,carbs}
- const meals=await read(sb.from('meal_logs').select('*').eq('date',fmtDate(d)).order('at_time',{ascending:false}))
+ const days=range(monday(d),7)
+ const rows=await read(sb.from('meal_logs').select('*').gte('date',days[0]).lte('date',days[6]).order('at_time',{ascending:false}))
+ const meals=rows.filter(row=>row.date===fmtDate(d))
+ const energy=days.map(date=>{
+  const logged=rows.filter(row=>row.date===date&&row.kcal!=null)
+  return logged.length?sum(logged,'kcal'):null
+ })
  const missing=meals.filter(r=>r.cost==null).length
  const totalCost=missing===meals.length?null:sum(meals,'cost')
  const cards=await Promise.all(meals.map(async r=>{
@@ -23,7 +29,7 @@ extensions.food=async d=>{
  <p><strong>食費　${yen(r.cost)}</strong></p>
  <details><summary>食費・推定値を入力・修正</summary><form data-kind="meal"><input type="hidden" name="id" value="${r.id}">${costField(r.cost)}${nutrition(r)}<button class="primary">保存する</button></form></details>`)
  }))
- return bannerToy(1,sum(meals,'kcal'),goal,'kcal')+card('<details class="tagSearch"><summary>タグで検索・絞り込み</summary><section></section></details>')+
+ return bannerToy(1,sum(meals,'kcal'),goal,'kcal')+weekCalendar(d,energy,'エネルギー','kcal',energy.map(n=>percent(n,goal)))+card('<details class="tagSearch"><summary>タグで検索・絞り込み</summary><section></section></details>')+
  card(`<div class="mealTotals">${Object.entries(targets).map(([key,target])=>{
  const label=key==='kcal'?'エネルギー':nutrients[key].split(' ')[0]
  return `<div><strong>${label}</strong>${meter(sum(meals,key),target,key==='kcal'?'kcal':'g')}</div>`

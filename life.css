@@ -48,9 +48,6 @@ nav button.on,.flex button,.small{background:#193b34;color:var(--acc)}
 .newTag button,.results button.small{flex:none;padding:8px 14px}
 .hit{display:block;background:none;border:0;border-top:1px solid var(--line);text-align:left;width:100%;padding:12px 0;line-height:1.7;overflow-wrap:anywhere}
 .results .row{margin:12px 0}
-.volume{display:flex;align-items:end;margin:6px auto;width:12px;height:34px;background:#101a2355;border-radius:4px;overflow:hidden}
-.volume i{background:#69ccec;width:100%;border-radius:4px}
-[aria-pressed=true] .volume i{background:#125848}
 
 main{max-width:1120px;padding:0 5px calc(72px + env(safe-area-inset-bottom))}
 header{padding:6px 9px}
@@ -68,22 +65,10 @@ header{padding:6px 9px}
 .gridWeek .today button{color:var(--acc);font-weight:bold}
 .gridWeek button[aria-pressed=true]{color:#08241e;background:var(--acc);font-weight:bold}
 .gridWeek button:disabled{background:#1c2026;cursor:default}
-#insight:not(:empty){background:var(--card);border-radius:12px;padding:6px 10px;margin:5px 0;font-size:12px}
-#insight small,.trend{color:var(--sub);font-size:11px}
-.condition,.trend,.spark{display:flex;align-items:center;gap:9px}
-.condition{border-bottom:1px solid var(--line);padding-bottom:5px;margin-bottom:4px;line-height:1.65}
-.condition strong{background:conic-gradient(var(--tone) var(--fill),var(--line) 0);padding:4px;border-radius:50%}
-.condition strong span{display:grid;place-items:center;width:39px;height:39px;background:var(--card);color:var(--tone);font-size:19px;border-radius:50%}
-.trend{justify-content:space-between;line-height:1.4;font-variant-numeric:tabular-nums}
-.trend b{font-size:14px;color:var(--ink)}
-.trend em{font:700 23px system-ui;vertical-align:middle}
-.spark{align-items:end;gap:5px;font-size:10px}
-.spark i{display:block;border-radius:3px;width:10px}
 .calendarCard{padding:8px 5px}
 .calendar{margin-top:6px}
-@media(max-width:360px){.spark{gap:2px}.trend{gap:3px}.gridWeek th:first-child{width:78px;font-size:11px}}
+@media(max-width:360px){.gridWeek th:first-child{width:78px;font-size:11px}}
 /* Keep all twenty rows accessible above mobile navigation. */
-body:has(.gridWeek) #insight{padding-block:3px}
 .gridWeek table{border-spacing:2px 1px}
 .gridWeek tbody td,.gridWeek tbody th{height:clamp(24px,calc(5dvh - 18px),40px)}
 .gridWeek tbody button{display:block}
@@ -92,7 +77,6 @@ body:has(.gridWeek) #insight{padding-block:3px}
 @media(min-width:750px){.gridWeek th:first-child{width:155px;font-size:14px}}
 body:has(.gridWeek) header{padding-block:2px}
 body:has(.gridWeek) .daybar{margin-block:3px}
-body:has(.gridWeek) .condition{margin-bottom:1px;padding-bottom:2px}
 .gridWeek thead button{padding-block:1px}
 
 .mealTotals>div{display:grid;grid-template-columns:6.5em 1fr;align-items:baseline;font-size:14px;font-variant-numeric:tabular-nums}
@@ -121,8 +105,7 @@ body:has(.gridWeek) header{padding-top:calc(2px + env(safe-area-inset-top))}
 main{max-width:660px;padding:0 12px calc(98px + env(safe-area-inset-bottom))}
 header{padding-inline:12px}
 header button,.daybar button{border-radius:13px;min-height:36px}
-.card,#insight{border-radius:18px;margin-block:10px;padding:14px}
-#insight:empty{display:none}
+.card{border-radius:18px;margin-block:10px;padding:14px}
 .toy strong{font-size:36px;letter-spacing:-1px;line-height:1.35}
 .art{width:35%;height:96%;position:absolute;right:1%;top:1%}
 .track{height:9px;background:#12192925;border-radius:20px;width:62%;margin:5px 0 8px;overflow:hidden}
@@ -145,3 +128,10 @@ button:active{transform:scale(.94)}
 @media(prefers-reduced-motion:reduce){button:active{transform:none}}
 @media(max-width:360px){main{padding-inline:6px}.toy strong{font-size:29px}.gridWeek table{border-spacing:2px 3px}}
 html{overflow-anchor:none}
+
+.gridWeek thead button{height:auto}
+.calendar button .dayBar,.gridWeek .dayBar{display:block;font:700 10px/14px system-ui;color:var(--acc);font-variant-numeric:tabular-nums}
+.calendar button[aria-pressed=true] .dayBar{color:inherit}
+.dayBar>i{display:flex;align-items:end;width:13px;height:36px;margin:2px auto 4px;background:#8993af33;border-radius:4px;overflow:hidden}
+.dayBar>i>i{width:100%;background:currentColor;border-radius:3px}
+.calendar button{overflow-wrap:anywhere}
