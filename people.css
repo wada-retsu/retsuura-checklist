@@ -1,0 +1,26 @@
+body header{padding-block:calc(2px + env(safe-area-inset-top)) 2px;padding-inline:10px;gap:5px;white-space:nowrap}
+header h1{font-size:14px}
+header #bell.hidden{display:flex;visibility:hidden} header #bell{width:61px;margin:0;padding-inline:6px}
+header #logoutBtn{padding-inline:5px;font-size:12px}
+#people{display:flex;gap:3px;margin-left:auto}
+#people button{border:none;background:none;padding:0;width:38px;height:40px;border-radius:50%}
+#people [aria-pressed=true]{background:#7fe7c3;color:#132539;box-shadow:inset 0 -3px #0002}
+#people button:last-child[aria-pressed=true]{background:#ffb6d6}
+#people button{display:flex;align-items:center;justify-content:center;gap:8px}
+#people .face{width:28px;height:28px;border-radius:50%;flex:none;filter:url(#portrait-white);background:#fff url(urara.png) center 5% / 174% auto no-repeat;box-shadow:0 0 0 2px #0003;opacity:.55;transition:opacity .15s}
+#people .face[data-p=retsu]{background:linear-gradient(90deg,#fff 23%,transparent 24%),#fff url(retsu.jpg) center top / 69% auto no-repeat}
+#people [aria-pressed=true] .face{opacity:1;box-shadow:0 0 0 2px #132539}
+#people button:last-child[aria-pressed=true] .face{box-shadow:0 0 0 2px #7a2a52}
+
+
+.ura main> :is(.daybar,#todayBtnWrap,#summaryToy,#insight,#life),.ura nav button:not([data-tab=water]){display:none!important}
+.ura #bell{visibility:hidden}
+.ura nav button[data-tab=water]{color:#8edcff;background:#203248;border-radius:16px}
+#ur{padding-top:8px}
+#ur article{padding:20px;border:1px solid #39445c;background:var(--card);border-radius:24px;margin-bottom:14px;box-shadow:0 4px #0003}
+#ur h2{font-size:17px;margin:0;display:flex;align-items:center;justify-content:space-between}
+
+#ur strong{font-size:42px;letter-spacing:-1px}
+#ur .amount{margin:20px 0;color:#99ddff}
+#ur .log{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding:14px 0 4px;margin-top:12px;font-size:15px}
+#ur p{font-size:13px;color:var(--sub);text-align:center}

@@ -264,12 +264,13 @@ function restoreView(){
  tracking=true
 }
 function rememberView(){
- if(!tracking)return
+ if(!tracking || !$('ur').hidden)return
  positions[active]=scrollY
  expanded[active]=Array.from(panel.querySelectorAll('details'),d=>d.open)
  try{sessionStorage.setItem('toyView',JSON.stringify({tab:active,date:fmtDate(viewDate),today:fmtDate(new Date()),positions,expanded}))}catch{}
 }
 function restorePosition(){
+ if(!$('ur').hidden)return
  panel.querySelectorAll('details').forEach((d,i)=>{
   if(expanded[active]?.[i]!=null)d.open=expanded[active][i]
  })
