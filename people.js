@@ -51,6 +51,12 @@ const card=(i,t,s)=>'<article style="--c:'+colors[i]+'"><h2>'+t+'</h2>'+s+'</art
  const days=range(shiftDay(day,-6),7)
  const steps=days.map(d=>activity.find(a=>a.date===d)?.steps)
  const today=steps[6],prefix=isToday(day)?'今日の':'この日の'
+ const act=activity.find(a=>a.date===days[6])||{}
+ const moveRows=[
+  act.active_kcal!=null?row('アクティブkcal',fmt(act.active_kcal)+' kcal'):'',
+  act.exercise_min!=null?row('運動時間',fmt(act.exercise_min)+' 分'):'',
+  act.distance_km!=null?row('距離',Number(act.distance_km).toFixed(2)+' km'):''
+ ].join('')
  const food=card(1,prefix+'摂取カロリー',num(fmt(kcal),'kcal')+bar(ratio)+
   `<div class=line><small>維持の目安　約${fmt(p.maintenance_kcal)} kcal / 日</small><b>${kcal==null?'—':ratio+'%'}</b></div>`)
  const names={breakfast:'朝食',lunch:'昼食',snack:'間食',dinner:'夕食'}
@@ -80,6 +86,7 @@ const card=(i,t,s)=>'<article style="--c:'+colors[i]+'"><h2>'+t+'</h2>'+s+'</art
   food+card(1,'食事の内訳',meals.map(r=>row((names[r.meal_type]||'食事')+'　<small>'+time(r.eaten_at)+'</small>',fmt(r.kcal)+' kcal')).join('')||'—'),
   card(2,prefix+'歩数',num(fmt(today),'歩')+bar((today||0)*100/p.workday_steps)+
    `<small>パート勤務日の目安　約${fmt(p.workday_steps)}歩（週${p.workdays_per_week}日）</small>`)+
+   card(2,prefix+'運動',moveRows||'—')+
    card(2,'直近7日間の歩数','<div class=chart>'+chart+'</div>'),
   card(3,'睡眠時間',sleep+bar(m?100:0)+night.map(r=>`<div class=line><small>${stamp(r.start_at)}</small><small>${stamp(r.end_at)}</small></div>`).join(''))+
    card(3,'睡眠の記録',(night.map(r=>row('就寝',stamp(r.start_at))+row('起床',time(r.end_at))).join('')||row('就寝','—')+row('起床','—'))+
@@ -110,7 +117,7 @@ const card=(i,t,s)=>'<article style="--c:'+colors[i]+'"><h2>'+t+'</h2>'+s+'</art
   const results=await Promise.allSettled([
    sb.from('urara_profiles').select('*').lte('effective_from',d).order('effective_from',{ascending:false}).limit(1),
    sb.from('urara_meals').select('eaten_at,meal_type,kcal').gte('eaten_at',midnight(d)).lt('eaten_at',until).order('eaten_at'),
-   sb.from('urara_activity_daily').select('date,steps').gte('date',start).lte('date',d),
+   sb.from('urara_activity_daily').select('date,steps,active_kcal,exercise_min,distance_km').gte('date',start).lte('date',d),
    sb.from('urara_sleep_logs').select('start_at,end_at').gte('end_at',midnight(start)).lt('end_at',until).order('end_at')
   ].map(read))
   if(id!==request)return
