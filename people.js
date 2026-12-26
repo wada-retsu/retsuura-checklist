@@ -74,7 +74,9 @@ const card=(i,t,s)=>'<article style="--c:'+colors[i]+'"><h2>'+t+'</h2>'+s+'</art
  root.querySelector('section').innerHTML=[
   food+'<div class=pair>'+card(2,'歩数',num(fmt(today),'歩'))+card(3,'睡眠',sleep)+'</div>'+
    card(0,'基礎代謝の目安',num(fmt(Math.round(basal)),'kcal / 日')+
-   `<div class=note>Mifflin–St Jeor式（${offset<0?'女性':'男性'}・安静時の推定値）<br>10 × ${p.weight_kg} kg ＋ 6.25 × ${p.height_cm} cm − 5 × ${p.age_years}歳 ${offset<0?'− 161':'＋ 5'}<br>＝ ${fmt(basal)} kcal / 日</div>`),
+   `<div class=note>Mifflin–St Jeor式（${offset<0?'女性':'男性'}・安静時の推定値）<br>10 × ${p.weight_kg} kg ＋ 6.25 × ${p.height_cm} cm − 5 × ${p.age_years}歳 ${offset<0?'− 161':'＋ 5'}<br>＝ ${fmt(basal)} kcal / 日</div>`)+
+   card(2,'1日の消費カロリーの目安',num(fmt(Math.round(basal*1.55)),'kcal / 日')+
+   `<div class=note>基礎代謝 × 活動係数（ふつうの日 1.55）<br>ゆっくり過ごす日（× 1.4）　約${fmt(Math.round(basal*1.4))} kcal<br>よく動く仕事の日（× 1.7）　約${fmt(Math.round(basal*1.7))} kcal<br>維持の目安 約${fmt(p.maintenance_kcal)} kcal / 日と近い数字です</div>`),
   food+card(1,'食事の内訳',meals.map(r=>row((names[r.meal_type]||'食事')+'　<small>'+time(r.eaten_at)+'</small>',fmt(r.kcal)+' kcal')).join('')||'—'),
   card(2,prefix+'歩数',num(fmt(today),'歩')+bar((today||0)*100/p.workday_steps)+
    `<small>パート勤務日の目安　約${fmt(p.workday_steps)}歩（週${p.workdays_per_week}日）</small>`)+
