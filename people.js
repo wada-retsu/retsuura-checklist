@@ -11,8 +11,6 @@
  .day{margin:0 2px 14px;font-size:16px}
  .day button{font-size:15px}
  a{font-weight:700}
- #home{height:42px;padding:0 16px}
- #home.active{background:#40283e;border-color:#955978;color:#ffc1dc}
  article{background:#1d2130;border:1px solid #39445c;border-radius:23px;padding:18px 19px;margin-top:14px;box-shadow:0 4px #0003}
  h2{margin:0;font-size:17px}
  strong{font-size:43px;letter-spacing:-1px;line-height:1.5}
@@ -35,16 +33,12 @@
  .chart i{display:block;background:#446782;width:22px;margin:0 auto 7px;border-radius:6px}
  .chart div:last-child i{background:var(--c)}
  .chart div{align-self:end;font-size:12px;color:#ccd7ee}
-
-
  @media(max-width:370px){.pair article{padding:10px}.pair strong{font-size:24px}.chart div{font-size:10px}}
  </style>`
- const keys=['summary','food','move','sleep'],colors=['#ffb6d6','#ffcb87','#88d9ff','#cab6ff'],labels=['まとめ','食事','運動','睡眠'],icons=['','M4 3v6q3 4 6 0V3M7 3v18M19 21V3q-5 3-4 11h4','M15 4a1.5 1.5 0 1 1 0 .1M5 12l3-4 5-1 3 5 4 1M13 7l-3 8 5 2 1 5M10 15l-3 5H3','M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z']
+ const keys=['summary','food','move','sleep'],colors=['#ffb6d6','#ffcb87','#88d9ff','#cab6ff'],labels=['まとめ','食事','運動','睡眠'],icons=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M4 3v6q3 4 6 0V3M7 3v18M19 21V3q-5 3-4 11h4','M15 4a1.5 1.5 0 1 1 0 .1M5 12l3-4 5-1 3 5 4 1M13 7l-3 8 5 2 1 5M10 15l-3 5H3','M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z']
 
  function draw(){
- root.querySelector('#home').className=n?'':'active'
-root.querySelector('#home span').textContent=n?'›':'✓'
-root.querySelector('nav').innerHTML=keys.map((k,i)=>i?'<a style="--c:'+colors[i]+'" class="'+(n===i?'active':'')+'" href="#'+k+'"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[i]+'"/></svg>'+labels[i]+'</a>':'').join('')
+root.querySelector('nav').innerHTML=keys.map((k,i)=>'<a style="--c:'+colors[i]+'" class="'+(n===i?'active':'')+'" href="#'+k+'"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[i]+'"/></svg>'+labels[i]+'</a>').join('')
 const card=(i,t,s)=>'<article style="--c:'+colors[i]+'"><h2>'+t+'</h2>'+s+'</article>',num=(v,u)=>'<div class=num><strong>'+v+'</strong> '+u+'</div>',row=(l,r)=>'<div class=row><span>'+l+'</span><b>'+r+'</b></div>',bar=p=>'<div class=bar><div style="width:'+Math.min(100,p)+'%"></div></div>'
 
  const [profiles,meals,activity,logs]=rows
@@ -104,7 +98,7 @@ const card=(i,t,s)=>'<article style="--c:'+colors[i]+'"><h2>'+t+'</h2>'+s+'</art
   const id=++request,d=fmtDate(day),start=fmtDate(shiftDay(day,-6))
   const midnight=date=>date+'T00:00:00+09:00'
   const until=midnight(fmtDate(shiftDay(day,1)))
-  root.innerHTML=style+`<main><div class=day><button>← 前日</button><b>${day.toLocaleDateString('ja-JP',{month:'long',day:'numeric',weekday:'short'})}</b><button>翌日 →</button></div><a href="#summary" id=home>まとめ<span></span></a><section></section><footer aria-live="polite">読み込み中…</footer></main><nav></nav>`
+  root.innerHTML=style+`<main><div class=day><button>← 前日</button><b>${day.toLocaleDateString('ja-JP',{month:'long',day:'numeric',weekday:'short'})}</b><button>翌日 →</button></div><section></section><footer aria-live="polite">読み込み中…</footer></main><nav></nav>`
   root.querySelectorAll('.day button').forEach((b,i)=>b.onclick=()=>{
    day=shiftDay(day,i?1:-1)
    load()
