@@ -13,14 +13,6 @@ header #logoutBtn{padding-inline:5px;font-size:12px}
 #people button:last-child[aria-pressed=true] .face{box-shadow:0 0 0 2px #7a2a52}
 
 
-.ura main> :is(.daybar,#todayBtnWrap,#summaryToy,#insight,#life),.ura nav button:not([data-tab=water]){display:none!important}
+.ura main > :not(#ur),.ura #appView > nav{display:none!important}
 .ura #bell{visibility:hidden}
-.ura nav button[data-tab=water]{color:#8edcff;background:#203248;border-radius:16px}
-#ur{padding-top:8px}
-#ur article{padding:20px;border:1px solid #39445c;background:var(--card);border-radius:24px;margin-bottom:14px;box-shadow:0 4px #0003}
-#ur h2{font-size:17px;margin:0;display:flex;align-items:center;justify-content:space-between}
-
-#ur strong{font-size:42px;letter-spacing:-1px}
-#ur .amount{margin:20px 0;color:#99ddff}
-#ur .log{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding:14px 0 4px;margin-top:12px;font-size:15px}
-#ur p{font-size:13px;color:var(--sub);text-align:center}
+.ura #appView main{max-width:560px;padding:0}
