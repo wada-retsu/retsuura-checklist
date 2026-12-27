@@ -14,7 +14,7 @@ const APP_URL = "https://wada-retsu.github.io/retsuura-checklist/";
 const CANONICAL_KEYS = [
   "sleep", "radio", "run", "muscle", "water", "protein", "breakfast",
   "med_morning", "skincare", "teeth", "duolingo", "bowel",
-  "med_noon", "med_night", "bath", "nightcare"
+  "med_noon", "med_night", "bath", "nightcare", "croquis"
 ];
 
 if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY || !VAPID_PRIVATE_KEY) {

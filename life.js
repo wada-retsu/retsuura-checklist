@@ -66,8 +66,8 @@ async function matrix(d){
  const habits=SECTIONS.flatMap(s=>s.items)
  const today=fmtDate(new Date())
  const mark=x=>x===today?' class="today"':''
- return habitBanner(set,fmtDate(d))+card(`<div class="scroll gridWeek"><table><thead><tr><th>${days[0].slice(5)}〜${days[6].slice(5)}</th>${days.map((x,i)=>`<th${mark(x)}>${dayBar(x,percent(ALL_KEYS.filter(key=>set.has(x+key)).length,TOTAL))}<button data-day="${x}" aria-current="${x===fmtDate(d)?'date':'false'}">${'月火水木金土日'[i]}<br>${+x.slice(-2)}</button></th>`).join('')}</tr></thead>
- <tbody>${habits.map(([key,t])=>`<tr><th>${t}</th>${days.map(x=>`<td${mark(x)}><button aria-label="${x} ${t}" aria-pressed="${set.has(x+key)}" data-action="habit" data-key="${key}" data-date="${x}" ${x>today?'disabled':''}>${set.has(x+key)?'✓':x>today?'':'·'}</button></td>`).join('')}</tr>`).join('')}</tbody></table></div>`,'matrix')
+ return habitBanner(set,fmtDate(d))+card(`<div class="scroll gridWeek"><table><thead><tr><th>${days[0].slice(5)}〜${days[6].slice(5)}</th>${days.map((x,i)=>`<th${mark(x)}>${dayBar(x,percent(habitKeys(x).filter(key=>set.has(x+key)).length,habitKeys(x).length))}<button data-day="${x}" aria-current="${x===fmtDate(d)?'date':'false'}">${'月火水木金土日'[i]}<br>${+x.slice(-2)}</button></th>`).join('')}</tr></thead>
+ <tbody>${habits.map(([key,t])=>`<tr><th>${t}</th>${days.map(x=>!habitKeys(x).includes(key)?`<td${mark(x)}>—</td>`:`<td${mark(x)}><button aria-label="${x} ${t}" aria-pressed="${set.has(x+key)}" data-action="habit" data-key="${key}" data-date="${x}" ${x>today?'disabled':''}>${set.has(x+key)?'✓':x>today?'':'·'}</button></td>`).join('')}</tr>`).join('')}</tbody></table></div>`,'matrix')
 }
 function meter(n,goal,unit){
  const pct=Math.round(n/goal*100)
@@ -133,9 +133,9 @@ panel.onclick=e=>{
  b.textContent=done?'✓':'·'
  const n=panel.querySelectorAll('[data-date="'+b.dataset.date+'"][aria-pressed=true]').length
  const header=panel.querySelector('[data-day="'+b.dataset.date+'"]')
- header.previousElementSibling.outerHTML=dayBar(b.dataset.date,percent(n,TOTAL))
+ header.previousElementSibling.outerHTML=dayBar(b.dataset.date,percent(n,habitKeys(b.dataset.date).length))
  if(b.dataset.date===fmtDate(viewDate)){
-  $('summaryToy').innerHTML=bannerToy(0,n,TOTAL,'項目')
+  $('summaryToy').innerHTML=bannerToy(0,n,habitKeys(b.dataset.date).length,'項目')
  }
  if(e.detail)popCheck(b,done)
  }).catch(()=>alert('保存できませんでした。再試行してください。')).finally(()=>b.disabled=false)
@@ -238,7 +238,7 @@ reduceMotion.addEventListener('change',()=>{
 function art(t){return `<svg class="art" viewBox="0 0 140 130"><g fill="#fff" stroke="#192135" stroke-width="3" stroke-linejoin="round"><path d="M20 27l3 9 9 3-9 3-3 9-3-9-9-3 9-3zM115 84l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/><circle cx="113" cy="24" r="4" fill="#ff8ea7"/><ellipse cx="68" cy="114" rx="37" ry="5" fill="#172239" opacity=".15" stroke="none"/><g transform="rotate(9 68 65)"><path fill="${['#ffda62','#fff5d9','#e6faff','#ffda62','#ffe48b','#fff2cf'][t]}" stroke-width="4" d="${['M60 22Q68 8 76 22L88 44 112 48Q127 51 116 63L99 80 102 104Q102 116 89 110L68 99 46 110Q32 116 34 101L37 79 19 61Q10 50 25 47L48 44Z','M22 68a46 46 0 1 0 92 0a46 46 0 1 0-92 0','M68 13Q110 59 107 78A39 37 0 0 1 29 78Q26 59 68 13Z','M68 110Q-2 60 33 32Q51 19 68 40Q88 17 105 34Q135 61 68 110Z','M83 16A49 49 0 1 0 117 87Q56 89 83 16Z','M29 26Q29 18 39 18H95L110 35V101Q110 110 99 110H39Q29 110 29 99Z'][t]}"/><g transform="translate(${t===4?-13:0} 0)" fill="#192135"><ellipse cx="54" cy="62" rx="2" ry="5"/><ellipse cx="80" cy="62" rx="2" ry="5"/><path d="M61 72q6 10 13 0" fill="none" stroke-linecap="round"/><path stroke="#ff908d" stroke-width="6" stroke-linecap="round" d="M44 72h5m36 0h5"/></g></g></g></svg>`}
 const palette=['#83ebbf','#ffbd83','#86d6ff','#ff98ae','#b9a8ff','#ffdd77']
 function habitBanner(set,date){
- return bannerToy(0,ALL_KEYS.filter(key=>set.has(date+key)).length,TOTAL,'項目')
+ return bannerToy(0,habitKeys(date).filter(key=>set.has(date+key)).length,habitKeys(date).length,'項目')
 }
 function bannerToy(i,n,goal,unit){
  const label=['習慣の達成数','摂取エネルギー','水分量','ランニング','睡眠時間','漫画の進捗'][i]

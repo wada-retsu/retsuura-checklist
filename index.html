@@ -151,11 +151,13 @@ const SECTIONS = [
     ["duolingo","Duolingo"],["bowel","便"],["med_noon","昼の薬"]
   ]},
   { name: "夜", items: [
-    ["med_night","夜の薬"],["bath","風呂"],["nightcare","夜ケア"]
+    ["med_night","夜の薬"],["bath","風呂"],["nightcare","夜ケア"],["croquis","クロッキー"]
   ]}
 ];
 const ALL_KEYS = SECTIONS.flatMap(s => s.items.map(i => i[0]));
-const TOTAL = ALL_KEYS.length;
+const CROQUIS_START = "2026-12-27";
+const PRE_CROQUIS_KEYS = ALL_KEYS.filter(key => key !== "croquis");
+const habitKeys = date => date < CROQUIS_START ? PRE_CROQUIS_KEYS : ALL_KEYS;
 const WEEK = ["日","月","火","水","木","金","土"];
 
 const $ = id => document.getElementById(id);
@@ -347,7 +349,7 @@ async function boot(){
 }
 
 </script>
-<script src="life.js?v=people1226"></script>
+<script src="life.js?v=croquis1227"></script>
 <script src="food.js?v=bars1222"></script>
 <script src='sync.js?v=bars1222'></script>
 <script src="scores.js?v=bars1222"></script>
