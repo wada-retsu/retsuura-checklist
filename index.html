@@ -70,6 +70,7 @@
 <body>
 <div id="startup" role="status"><b>れつうらチェックリスト</b><p>記録を読み込んでいます…</p></div>
 <link rel="stylesheet" href="life.css?v=bars1222">
+<link rel="stylesheet" href="desk.css?v=desk1231">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="document.getElementById('startup').textContent='通信を確認して再読み込みしてください。'"></script>
 
 <div id="loginView" class="center hidden">
@@ -295,7 +296,10 @@ async function init(){
   $("pushBtn").addEventListener("click", enablePush);
   $("notifyEnabled").addEventListener("change", saveNotifySettings);
   $("notifyTime").addEventListener("change", saveNotifySettings);
-  document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", e => showTab(b.dataset.tab==="check"?"week":b.dataset.tab,e.detail)));
+  document.querySelector("nav").addEventListener("click", e => {
+    const b=e.target.closest("button[data-tab]");
+    if(b) showTab(b.dataset.tab==="check"?"week":b.dataset.tab,e.detail);
+  });
   $("prevDay").addEventListener("click", () => { viewDate = navigateDate(-1); loadDay(); });
   $("nextDay").addEventListener("click", () => { viewDate = navigateDate(1); loadDay(); });
   $("todayBtn").addEventListener("click", () => { viewDate = startOfDay(new Date()); loadDay(); });
@@ -336,6 +340,7 @@ function setUserLabel(session){
 
 async function boot(){
   $("loginView").classList.add("hidden");
+  if(typeof enableDesk==='function') await enableDesk();
   restoreView();
   $("startup").hidden=true;
   $("appView").classList.remove("hidden");
@@ -349,9 +354,10 @@ async function boot(){
 }
 
 </script>
-<script src="life.js?v=croquis1227"></script>
+<script src="life.js?v=desk1231"></script>
 <script src="food.js?v=bars1222"></script>
 <script src='sync.js?v=bars1222'></script>
+<script src="desk.js?v=desk1231"></script>
 <script src="scores.js?v=bars1222"></script>
 <script src="people.js?v=ura6"></script>
 <script>init().then(()=>{$("startup").hidden=true}).catch(()=>{$("startup").textContent="読み込めませんでした。通信を確認して再読み込みしてください。"})</script>

@@ -2,7 +2,7 @@ const tabs={check:'習慣',food:'食事',water:'水',move:'運動',sleep:'睡眠
 let active='week',version=0
 const panel=$('life')
 function setupLife(){
- const paths=['M4 4h16v16H4z M7 12l3 3 7-7','M4 3v7h6V3 M7 3v18 M19 21V3q-5 3-5 11h5','M12 2Q4 12 4 14a8 8 0 0 0 16 0Q20 12 12 2Z','M2 13h5l3-9 4 16 3-7h5','M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z','M3 21l5-1L21 7l-4-4L4 16z M14 6l4 4']
+ const paths=['M4 4h16v16H4z M7 12l3 3 7-7','M4 3v7h6V3 M7 3v18 M19 21V3q-5 3-5 11h5','M12 2Q4 12 4 14a8 8 0 0 0 16 0Q20 12 12 2Z','M2 13h5l3-9 4 16 3-7h5','M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z','M3 21l5-1L21 7l-4-4L4 16z M14 6l4 4','M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M12 7v5l3.5 2']
  document.querySelector('nav').innerHTML=Object.entries(tabs).map(([k,t],i)=>`<button style="--t:${palette[i]}" data-tab="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="${paths[i]}"/></svg>${t}</button>`).join('')
 }
 const weekly=k=>['week','water','move','sleep'].includes(k)
@@ -235,8 +235,8 @@ reduceMotion.addEventListener('change',()=>{
  }
 })
 
-function art(t){return `<svg class="art" viewBox="0 0 140 130"><g fill="#fff" stroke="#192135" stroke-width="3" stroke-linejoin="round"><path d="M20 27l3 9 9 3-9 3-3 9-3-9-9-3 9-3zM115 84l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/><circle cx="113" cy="24" r="4" fill="#ff8ea7"/><ellipse cx="68" cy="114" rx="37" ry="5" fill="#172239" opacity=".15" stroke="none"/><g transform="rotate(9 68 65)"><path fill="${['#ffda62','#fff5d9','#e6faff','#ffda62','#ffe48b','#fff2cf'][t]}" stroke-width="4" d="${['M60 22Q68 8 76 22L88 44 112 48Q127 51 116 63L99 80 102 104Q102 116 89 110L68 99 46 110Q32 116 34 101L37 79 19 61Q10 50 25 47L48 44Z','M22 68a46 46 0 1 0 92 0a46 46 0 1 0-92 0','M68 13Q110 59 107 78A39 37 0 0 1 29 78Q26 59 68 13Z','M68 110Q-2 60 33 32Q51 19 68 40Q88 17 105 34Q135 61 68 110Z','M83 16A49 49 0 1 0 117 87Q56 89 83 16Z','M29 26Q29 18 39 18H95L110 35V101Q110 110 99 110H39Q29 110 29 99Z'][t]}"/><g transform="translate(${t===4?-13:0} 0)" fill="#192135"><ellipse cx="54" cy="62" rx="2" ry="5"/><ellipse cx="80" cy="62" rx="2" ry="5"/><path d="M61 72q6 10 13 0" fill="none" stroke-linecap="round"/><path stroke="#ff908d" stroke-width="6" stroke-linecap="round" d="M44 72h5m36 0h5"/></g></g></g></svg>`}
-const palette=['#83ebbf','#ffbd83','#86d6ff','#ff98ae','#b9a8ff','#ffdd77']
+function art(t){return `<svg class="art" viewBox="0 0 140 130"><g fill="#fff" stroke="#192135" stroke-width="3" stroke-linejoin="round"><path d="M20 27l3 9 9 3-9 3-3 9-3-9-9-3 9-3zM115 84l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/><circle cx="113" cy="24" r="4" fill="#ff8ea7"/><ellipse cx="68" cy="114" rx="37" ry="5" fill="#172239" opacity=".15" stroke="none"/><g transform="rotate(9 68 65)"><path fill="${['#ffda62','#fff5d9','#e6faff','#ffda62','#ffe48b','#fff2cf','#f1f9dc'][t]}" stroke-width="4" d="${['M60 22Q68 8 76 22L88 44 112 48Q127 51 116 63L99 80 102 104Q102 116 89 110L68 99 46 110Q32 116 34 101L37 79 19 61Q10 50 25 47L48 44Z','M22 68a46 46 0 1 0 92 0a46 46 0 1 0-92 0','M68 13Q110 59 107 78A39 37 0 0 1 29 78Q26 59 68 13Z','M68 110Q-2 60 33 32Q51 19 68 40Q88 17 105 34Q135 61 68 110Z','M83 16A49 49 0 1 0 117 87Q56 89 83 16Z','M29 26Q29 18 39 18H95L110 35V101Q110 110 99 110H39Q29 110 29 99Z','M18 30Q18 20 28 20H108Q118 20 118 30V86Q118 96 108 96H76L80 108H94V114H42V108H56L60 96H28Q18 96 18 86Z'][t]}"/><g transform="translate(${t===4?-13:0} 0)" fill="#192135"><ellipse cx="54" cy="62" rx="2" ry="5"/><ellipse cx="80" cy="62" rx="2" ry="5"/><path d="M61 72q6 10 13 0" fill="none" stroke-linecap="round"/><path stroke="#ff908d" stroke-width="6" stroke-linecap="round" d="M44 72h5m36 0h5"/></g></g></g></svg>`}
+const palette=['#83ebbf','#ffbd83','#86d6ff','#ff98ae','#b9a8ff','#ffdd77','#c4e37a']
 function habitBanner(set,date){
  return bannerToy(0,habitKeys(date).filter(key=>set.has(date+key)).length,habitKeys(date).length,'項目')
 }
