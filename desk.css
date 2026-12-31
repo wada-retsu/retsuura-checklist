@@ -1,45 +1,66 @@
-/* 行動タブ（窓口AIダッシュボード） 2026-12-31 マリナ試作 */
+/* 行動タブ（窓口AIダッシュボード） 2026-12-31 マリナ試作 / 2027-01-01 図を大きく（マリナ） */
 .deskCard{padding:11px 10px}
-.deskCard>.row{padding:0 2px;font-size:14px}
-.deskLine{display:block;width:100%;height:auto;margin-top:6px;overflow:visible}
-.deskLine .dl{font:700 10px system-ui,sans-serif;fill:var(--sub)}
-.deskLine .dt{font:10px system-ui,sans-serif;fill:var(--sub);text-anchor:middle;font-variant-numeric:tabular-nums}
-.deskLine .dg{stroke:#ffffff14;stroke-width:1}
+.deskCard>.row{padding:0 2px;font-size:15px}
+.deskHalf{margin-top:8px}
+.deskHalf>.sub{display:block;font-size:12px;padding:0 2px;margin-bottom:2px}
+.deskLine{display:block;width:100%;height:auto;overflow:visible}
+.deskLine .dl{font:700 12.5px system-ui,sans-serif;fill:var(--sub)}
+.deskLine .dt{font:12px system-ui,sans-serif;fill:var(--sub);text-anchor:middle;font-variant-numeric:tabular-nums}
+.deskLine .dp{font-weight:700;fill:var(--ink)}
+.deskLine .dg{stroke:#ffffff12;stroke-width:1}
+.deskLine .dg3{stroke:#ffffff2e}
 .deskLine .dn{fill:#0d1018;opacity:.55}
 .deskLine .dh{fill:transparent;cursor:pointer;rx:3}
-.deskLine .dh.on{fill:#ffffff1a;stroke:var(--acc);stroke-width:1.2}
-.deskKeys{display:flex;flex-wrap:wrap;gap:3px 10px;font-size:11px;color:var(--sub);margin:2px 2px 0}
-.deskKeys i,.deskRow summary>i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:0}
-.deskStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:8px}
-.deskStat{background:#262b3b;border-radius:10px;padding:5px 4px;text-align:center;font-variant-numeric:tabular-nums}
-.deskStat small{display:block;font-size:10px;color:var(--sub)}
-.deskStat b{font-size:14px}
+.deskLine .dh.on{fill:#ffffff1a;stroke:var(--acc);stroke-width:1.6}
+.deskKeys{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--sub);margin:6px 2px 0}
+.deskKeys i,.deskRow summary>i,.deskHand i,.deskPieList i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.deskStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:10px}
+.deskStat{background:#262b3b;border-radius:10px;padding:6px 4px;text-align:center;font-variant-numeric:tabular-nums}
+.deskStat small{display:block;font-size:11px;color:var(--sub)}
+.deskStat b{font-size:15px}
+.deskStats.pick .deskStat{background:#2f3a2a;box-shadow:inset 0 0 0 1px var(--acc)}
+/* 1日の内訳（ドーナツ） */
+.deskPie+.deskPie{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+.deskPie>.row{padding:0 2px;font-size:15px}
+.deskPieBody{display:flex;align-items:center;gap:12px;margin-top:6px}
+.deskDonut{flex:none;width:120px;height:120px}
+.deskDonut .dc1{font:12px system-ui,sans-serif;fill:var(--sub);text-anchor:middle}
+.deskDonut .dc2{font:700 15px system-ui,sans-serif;fill:var(--ink);text-anchor:middle;font-variant-numeric:tabular-nums}
+.deskPieList{flex:1;min-width:0;list-style:none;margin:0;padding:0;font-size:13.5px}
+.deskPieList li{display:flex;align-items:center;gap:4px;padding:3px 0;font-variant-numeric:tabular-nums}
+.deskPieList li span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.deskPieList li b{flex:none;font-weight:600}
+.deskPieList li small{flex:none;width:34px;text-align:right;color:var(--sub);font-size:12px}
+/* 何をしていたか */
 .deskRow{border-top:1px solid var(--line)}
 .deskCard>.deskRow:first-of-type{margin-top:6px}
-.deskRow summary{display:flex;align-items:center;gap:6px;padding:7px 2px;list-style:none;font-size:13px;min-width:0}
+.deskRow summary{display:flex;align-items:center;gap:6px;padding:9px 2px;list-style:none;font-size:14px;min-width:0}
 .deskRow summary::-webkit-details-marker{display:none}
 .deskRow summary>i{flex:none;margin:0}
-.deskRow summary span{flex:none;width:76px;color:var(--sub);font-size:12px}
+.deskRow summary span{flex:none;width:82px;color:var(--sub);font-size:12.5px}
 .deskRow summary b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
-.deskRow summary em{flex:none;font-style:normal;font-size:10px;color:var(--acc);background:#262b3b;border-radius:8px;padding:2px 5px}
+.deskRow summary em{flex:none;font-style:normal;font-size:11px;color:var(--acc);background:#262b3b;border-radius:8px;padding:2px 6px}
 .deskRow.off summary b{color:var(--sub);font-weight:400}
 .deskRow[open] summary b{white-space:normal}
-.deskRow p{margin:0 4px 8px 28px;font-size:12.5px;line-height:1.6}
+.deskRow p{margin:0 4px 6px 28px;font-size:13px;line-height:1.6}
+.deskApp{margin:0 4px 6px 28px}
+.deskApp>p{margin:0}
+.deskApp>p b{color:var(--ink);font-weight:600}
+.deskPages{list-style:none;margin:2px 0 0;padding:0 0 0 10px;border-left:2px solid var(--line);font-size:12.5px;line-height:1.5}
+.deskPages li{display:flex;gap:6px;padding:1px 0}
+.deskPages li span{flex:1;min-width:0;overflow-wrap:anywhere}
+.deskPages li small{flex:none;color:var(--sub);font-variant-numeric:tabular-nums}
+.deskHand{display:flex;flex-wrap:wrap;gap:3px 10px;align-items:center}
+.deskHand>span:first-child{margin-right:-2px}
 .deskMore{border-top:1px solid var(--line)}
-.deskMore>summary{font-size:12px;color:var(--sub);padding:7px 2px;list-style:none;text-align:center}
+.deskMore>summary{font-size:12.5px;color:var(--sub);padding:8px 2px;list-style:none;text-align:center}
 .deskMore>summary::-webkit-details-marker{display:none}
 .deskNote{margin:6px 2px 0}
-/* 行動タブは縦に詰める（スクロールなしで1画面に収める） */
+.deskList.focus>.deskMore:not([open]),.deskList.focus>.deskNote{display:none}
+/* 上の在席カードは小さめ（図の方に場所を回す） */
 body:has(.deskCard) .toy{padding:12px 16px;margin:8px 0}
-body:has(.deskCard) .toy strong{font-size:30px;line-height:1.25}
+body:has(.deskCard) .toy strong{font-size:28px;line-height:1.25}
 body:has(.deskCard) .toy .art{width:30%}
-body:has(.deskCard) .card{margin-block:7px}
-body:has(.deskCard) .toy strong{font-size:28px}
+body:has(.deskCard) .card{margin-block:8px}
 body:has(.deskCard) .toy .track{margin:3px 0 5px}
 .toy .sub2{font-weight:600;opacity:.75;font-size:12px;margin-top:1px}
-.deskKeys{font-size:10.5px;gap:3px 8px}
-.deskRow summary{padding:6px 2px}
-.deskStats.pick .deskStat{background:#2f3a2a;box-shadow:inset 0 0 0 1px var(--acc)}
-.deskList.focus>.deskMore:not([open]),.deskList.focus>.deskNote{display:none}
-.deskRow p{margin-bottom:6px}
-.deskCard{padding:9px 10px}
