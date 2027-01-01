@@ -7,13 +7,15 @@
 //  blocks[].apps[i][2] … そのアプリのページ名一覧（[[名,分]] か ["名"]）
 //  blocks[].hand    … [[手元,分]] / {keyboard:分,...} / [{key,min}] / "keyboard"
 //  tracks に key:'hand'（kind:'category' か 'state' か 'hand'）の行、payload.hand（1日の手元の合計、blocks[].hand と同じ形）
+// 2027-01-01 記録側の実形式も受ける（REPORT-desk-record.md）: blocks[].hands [[表示名,分]]、tracks key:'hands'（segs の値は表示名）、
+//  payload.hands {step, labels:{キー:表示名}, minutes:{キー:分}, segs}。labels の表示名はキーに引き直して色・表示を揃える
 const DESK={start:300,end:1500,x0:36,x1:354,maxRows:8,halves:[[300,900],[900,1500]],view:[300,1500]}
 const DESK_COLORS={present:'#c4e37a',away:'#4a5268',unknown:'#363c50','制作':'#ffbd83','AI・開発':'#86d6ff','視聴':'#ff98ae','ゲーム':'#b9a8ff','ブラウザ':'#7fd8c8','その他':'#8a93ad','操作なし':'#3a4157','離席':'#4a5268',voice:'#c4e37a',ai:'#86d6ff',habit:'#ffdd77',
  keyboard:'#a3b5ff',mouse:'#a3b5ff',paper:'#ffe9a8',memo:'#ffe9a8',tablet:'#ff9fe0',pen:'#ff9fe0',other:'#7d8599','手元なし':'#363c50'}
 const DESK_LABELS={present:'在席',away:'離席',unknown:'不明'}
 const DESK_HAND={keyboard:'キー・マウス',mouse:'マウス',paper:'メモ・紙',memo:'メモ・紙',tablet:'タブレット',pen:'タブレット',other:'手元その他',unknown:'手元不明',none:'手元なし'}
 const deskHandLabel=k=>DESK_HAND[k]||k
-const DESK_HAND_ALIAS={'入力':'keyboard','キーボード':'keyboard','紙':'paper','メモ':'paper','電子ペン':'tablet','ペン':'tablet','その他':'other','不在・不明':'unknown','不明':'unknown'}
+const DESK_HAND_ALIAS={'入力':'keyboard','キーボード':'keyboard','キーボード・マウス':'keyboard','紙メモ':'paper','紙':'paper','メモ':'paper','電子ペン':'tablet','ペン':'tablet','その他':'other','不在・不明':'unknown','不明':'unknown'}
 const deskHandKey=k=>DESK_HAND[k]?k:DESK_HAND_ALIAS[k]||Object.keys(DESK_HAND).find(x=>DESK_HAND[x]===k)||k
 const deskX=m=>DESK.x0+(Math.min(DESK.view[1],Math.max(DESK.view[0],m))-DESK.view[0])/(DESK.view[1]-DESK.view[0])*(DESK.x1-DESK.x0)
 const deskIn=(s,e)=>e>DESK.view[0]&&s<DESK.view[1]
@@ -23,11 +25,16 @@ const deskColor=v=>DESK_COLORS[v]||'#8a93ad'
 const deskTitle=(s,e,t)=>`<title>${hm(s)}–${hm(e)} ${escapeText(t)}</title>`
 const deskNum=x=>{const n=+x;return Number.isFinite(n)?n:0}
 const deskSegRect=(s,e,y,h,fill,t)=>`<rect x="${deskX(s)}" y="${y}" width="${Math.max(1,deskX(e)-deskX(s))}" height="${h}" rx="3" fill="${fill}">${deskTitle(s,e,t)}</rect>`
-const deskIsHand=t=>t.key==='hand'||t.kind==='hand'
+const deskIsHand=t=>t.key==='hand'||t.key==='hands'||t.kind==='hand'
+// payload.hands / payload.hand がオブジェクト形（minutes・labels・segs を持つ）か
+const deskHandObj=p=>[p?.hands,p?.hand].find(h=>h&&typeof h==='object'&&!Array.isArray(h)&&(h.minutes||h.labels||h.segs))
+// 記録側の labels（キー→表示名）を表示名→キーの引き直しに足す
+function deskLearnHand(p){for(const [k,l] of Object.entries(deskHandObj(p)?.labels||{}))if(DESK_HAND[k]&&typeof l==='string'&&!DESK_HAND[l])DESK_HAND_ALIAS[l]=k}
+const deskHandTrack=p=>(p?.tracks||[]).find(deskIsHand)||(Array.isArray(deskHandObj(p)?.segs)&&deskHandObj(p).segs.length?{key:'hands',kind:'category',label:'手元',segs:deskHandObj(p).segs}:null)
 // 行の描き方。h は行の高さ。戻り値は SVG の断片。いま描いている半日（DESK.view）に掛かる分だけ描く。
 const deskKinds={
- state:(t,y,h)=>(t.segs||[]).filter(([s,e])=>deskIn(s,e)).map(([s,e,v])=>deskSegRect(s,e,y,h,deskColor(v),deskIsHand(t)?deskHandLabel(v):DESK_LABELS[v]||v)).join(''),
- category:(t,y,h)=>(t.segs||[]).filter(([s,e])=>deskIn(s,e)).map(([s,e,v,detail])=>deskSegRect(s,e,y,h,deskColor(deskIsHand(t)?deskHandKey(v):v),(deskIsHand(t)?deskHandLabel(v):v)+(detail?' '+detail:''))).join(''),
+ state:(t,y,h)=>(t.segs||[]).filter(([s,e])=>deskIn(s,e)).map(([s,e,v])=>deskSegRect(s,e,y,h,deskColor(v),deskIsHand(t)?deskHandLabel(deskHandKey(v)):DESK_LABELS[v]||v)).join(''),
+ category:(t,y,h)=>(t.segs||[]).filter(([s,e])=>deskIn(s,e)).map(([s,e,v,detail])=>deskSegRect(s,e,y,h,deskColor(deskIsHand(t)?deskHandKey(v):v),(deskIsHand(t)?deskHandLabel(deskHandKey(v)):v)+(detail?' '+detail:''))).join(''),
  density:(t,y,h)=>{
   const w=deskX(DESK.view[0]+t.step)-deskX(DESK.view[0]),top=Math.max(1,...t.series[0].values.map((_,i)=>t.series.reduce((a,s)=>a+(s.values[i]||0),0)))
   return `<line x1="${DESK.x0}" x2="${DESK.x1}" y1="${y+h+.5}" y2="${y+h+.5}" class="dg"/>`+t.series[0].values.map((_,i)=>{
@@ -146,8 +153,8 @@ function deskShares(p){
  const c=new Map()
  for(const [s,e,v] of pc?.segs||[])c.set(v,(c.get(v)||0)+Math.max(0,Math.min(e,DESK.end)-Math.max(s,DESK.start)))
  const out=[deskDonut('PCで何をしていたか',[...c].map(([k,m])=>[k,k,Math.round(m)]),['PC'])]
- const ht=(p?.tracks||[]).find(deskIsHand)
- let hand=deskPairs(p?.hand).map(([k,m])=>[deskHandKey(String(k)),deskNum(m)])
+ const ht=deskHandTrack(p),ho=deskHandObj(p)
+ let hand=deskPairs(ho?ho.minutes:p?.hand??p?.hands).map(([k,m])=>[deskHandKey(String(k)),deskNum(m)])
  if(!hand.length&&ht){const h=new Map();for(const [s,e,v] of ht.segs||[])h.set(deskHandKey(v),(h.get(deskHandKey(v))||0)+Math.max(0,e-s));hand=[...h]}
  hand=hand.filter(([k])=>k!=='unknown'&&k!=='none')
  if(hand.length)out.push(deskDonut('手元で何をしていたか',hand.map(([k,m])=>[k,deskHandLabel(k),Math.round(m)]),['手元']))
@@ -176,7 +183,8 @@ async function deskView(d){
  <div>起床 ${hm(sleep.wake)}　就寝 ${hm(sleep.bed)}</div><div class="sub2">${awake?'起きていた '+duration(awake)+(pct==null?'':' の '+pct+'%'):'睡眠データなし'}</div>${art(6)}</div>`
  const stats=(p?.stats||[]).filter(s=>s.key!=='desk').map(deskStat).join('')
  const notice=p?`窓口AI ${p.level==='L3'?'発話ログ対応':p.level==='L2'?'要約あり':'時刻のみ'}　${new Date(rows[0].generated_at).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} 書き出し`:'窓口AIの記録はまだ届いていません'
- const handTrack=(p?.tracks||[]).find(deskIsHand)
+ deskLearnHand(p)
+ const handTrack=deskHandTrack(p)
  deskSel=-1
  deskBlocksNow=(p?.blocks||[]).map((b,i)=>({...b,i,habits:habitMarks.filter(([m])=>m>=b.s&&m<b.e).map(([,l])=>l),handList:deskHandOf(b,handTrack)}))
  deskDayStats=stats
