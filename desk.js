@@ -11,12 +11,14 @@
 //  payload.hands {step, labels:{キー:表示名}, minutes:{キー:分}, segs}。labels の表示名はキーに引き直して色・表示を揃える
 // 2027-01-01 複合ラベル（手元カメラとPC画面の突き合わせ、REPORT-activity-combined.md）: tracks key:'doing'（segs の値はラベル）、
 //  payload.doing {step, labels:[並び], minutes:{ラベル:分}, segs, signals}、blocks[].doing [[ラベル,分]]。図では一番上の「行動」行に出す
+// 2027-01-01 夜 漫画（REPORT-desk-manga.md）: 記録側が「漫画を描いてる」（手元タブレット＋CLIP STUDIO前面＋画面変化）を行動ラベルに入れ、
+//  payload.manga {label, minutes, segs} に1日の合計を持つ。第一画面の流れの上に合計を出し、流れでは3分以上の漫画の区間を他へ吸収しない
 // 2027-01-01 夕 統合表示（REPORT-desk-integrated.md）: 第一画面は「その時間は何をしてたか」の1本の流れ。行動ラベル（無ければPCの分類）と離席を
 //  1分ごとに並べ、10分未満のちらつきと20分未満の「在席（詳細不明）」を前後に吸収して区間にする。在席・PC・声・手元・習慣の段は「詳しい記録」に畳む
 const DESK={start:300,end:1500,x0:36,x1:354,maxRows:8,halves:[[300,900],[900,1500]],view:[300,1500]}
 const DESK_COLORS={present:'#c4e37a',away:'#4a5268',unknown:'#363c50','制作':'#ffbd83','AI・開発':'#86d6ff','視聴':'#ff98ae','ゲーム':'#b9a8ff','ブラウザ':'#7fd8c8','その他':'#8a93ad','操作なし':'#3a4157','離席':'#4a5268',voice:'#c4e37a',ai:'#86d6ff',habit:'#ffdd77',
  keyboard:'#a3b5ff',mouse:'#a3b5ff',paper:'#ffe9a8',memo:'#ffe9a8',tablet:'#ff9fe0',pen:'#ff9fe0',other:'#7d8599','手元なし':'#363c50',phone:'#ffb36b',laptop:'#9fe0c8',
- 'ミューズとやり取り':'#86d6ff','PC作業':'#a3b5ff','動画視聴':'#ff98ae','メモ書き':'#ffe9a8','スマホ':'#ffb36b','タブレットで絵・漫画':'#ff9fe0','手元のノートPC':'#9fe0c8','手元の作業（スマホ・メモ等）':'#d9c9a3','不明':'#4a5268','在席（詳細不明）':'#66708a','記録なし':'#262b3b','その他の作業':'#8a93ad'}
+ 'ミューズとやり取り':'#86d6ff','PC作業':'#a3b5ff','動画視聴':'#ff98ae','メモ書き':'#ffe9a8','スマホ':'#ffb36b','タブレットで絵・漫画':'#ff9fe0','漫画を描いてる':'#e07bff','手元のノートPC':'#9fe0c8','手元の作業（スマホ・メモ等）':'#d9c9a3','不明':'#4a5268','在席（詳細不明）':'#66708a','記録なし':'#262b3b','その他の作業':'#8a93ad'}
 const DESK_LABELS={present:'在席',away:'離席',unknown:'不明'}
 const DESK_HAND={keyboard:'キー・マウス',mouse:'マウス',paper:'メモ・紙',memo:'メモ・紙',tablet:'タブレット',pen:'タブレット',phone:'スマホ',laptop:'ノートPC',other:'手元その他',unknown:'手元不明',none:'手元なし'}
 const deskHandLabel=k=>DESK_HAND[k]||k
@@ -33,7 +35,7 @@ const deskSegRect=(s,e,y,h,fill,t)=>`<rect x="${deskX(s)}" y="${y}" width="${Mat
 const deskIsHand=t=>t.key==='hand'||t.key==='hands'||t.kind==='hand'
 const deskIsDoing=t=>t.key==='doing'
 // ---- 統合した流れ（第一画面） ----
-const DESK_U='在席（詳細不明）',DESK_FLOW_MIN=10,DESK_WEAK_MIN=20
+const DESK_U='在席（詳細不明）',DESK_FLOW_MIN=10,DESK_WEAK_MIN=20,DESK_MANGA='漫画を描いてる',DESK_MANGA_MIN=3
 const deskWeak=v=>v===DESK_U||v==='記録なし'
 // 表示名。行動ラベルの「その他」は PC の分類の「その他」と紛れるので名前を変える。「不明」「操作なし」は在席（詳細不明）
 const deskFlowName=(v,fromDoing)=>v==='不明'||v==='操作なし'?DESK_U:fromDoing&&v==='その他'?'その他の作業':v
@@ -67,9 +69,10 @@ function deskFlow(p,sleep){
  }}
  coalesce()
  absorb(DESK_WEAK_MIN,r=>deskWeak(r.v))
- absorb(DESK_FLOW_MIN,()=>true)
+ absorb(DESK_FLOW_MIN,r=>r.v!==DESK_MANGA||len(r)<DESK_MANGA_MIN)   // 漫画は3分以上あれば区間として残す
  // 吸収の結果、中身の多い方が主役になるように揃える（弱い区間のラベルは主役にしない）
- for(const r of runs){const top=[...r.mix].filter(([k])=>!deskWeak(k)).sort((a,b)=>b[1]-a[1])[0];if(top&&top[1]>(deskWeak(r.v)?0:r.mix.get(r.v)||0))r.v=top[0]}
+ // 漫画の区間は、中の漫画が3分以上あれば他のラベルに付け替えない（描いてた時間を流れから消さない）
+ for(const r of runs){if(r.v===DESK_MANGA&&(r.mix.get(DESK_MANGA)||0)>=DESK_MANGA_MIN)continue;const top=[...r.mix].filter(([k])=>!deskWeak(k)).sort((a,b)=>b[1]-a[1])[0];if(top&&top[1]>(deskWeak(r.v)?0:r.mix.get(r.v)||0))r.v=top[0]}
  coalesce()
  return runs
 }
@@ -118,15 +121,28 @@ function deskSpanRow(sp,i,sel,info){
 }
 // 統合した流れの合計（ラベルごと）。記録なしは数えない
 const deskFlowTotals=spans=>{const c=new Map();for(const sp of spans)if(sp.v!=='記録なし')c.set(sp.v,(c.get(sp.v)||0)+sp.e-sp.s);return [...c].sort((a,b)=>b[1]-a[1])}
-function deskFlowCard(spans,infos,sel){
- if(!spans.length)return '<div class="row"><b>その時間は何をしてたか</b></div><p class="sub">この日の行動の記録はまだありません</p>'
+// 漫画を描いてた合計（記録側が30秒ごとの行で数えた分）。payload.manga が無い古い日は doing.minutes から。どちらも無ければ出さない
+function deskMangaOf(p){
+ const m=p?.manga,mins=m&&typeof m==='object'?m.minutes:p?.doing?.minutes?.[DESK_MANGA]
+ if(mins==null||!Number.isFinite(+mins))return null
+ const segs=(Array.isArray(m?.segs)?m.segs:(deskDoingTrack(p)?.segs||[]).filter(r=>Array.isArray(r)&&r[2]===DESK_MANGA)).filter(r=>Array.isArray(r)&&Number.isFinite(+r[0])&&Number.isFinite(+r[1])&&+r[1]>+r[0])
+ return {min:Math.round(+mins),segs:segs.map(([s,e])=>[+s,+e])}
+}
+function deskMangaLine(mg){
+ if(!mg)return''
+ const main=mg.segs.reduce((a,r)=>!a||r[1]-r[0]>a[1]-a[0]?r:a,null)
+ const when=main?hm(main[0])+'–'+hm(main[1])+(mg.segs.length>1?' ほか'+(mg.segs.length-1)+'回':''):''
+ return `<div class="deskManga${mg.min?'':' zero'}"><i style="background:${deskColor(DESK_MANGA)}"></i><span>漫画</span><b>${mg.min?duration(mg.min):'なし'}</b>${when&&mg.min?`<small>${when}</small>`:''}<p>手元タブレット＋クリスタ＋画面の動きがそろった時間</p></div>`
+}
+function deskFlowCard(spans,infos,sel,mg){
+ if(!spans.length)return '<div class="row"><b>その時間は何をしてたか</b></div>'+deskMangaLine(mg)+'<p class="sub">この日の行動の記録はまだありません</p>'
  const tot=deskFlowTotals(spans)
  const keys=`<div class="deskKeys deskFlowKeys">${tot.map(([k,m])=>`<span><i style="background:${deskColor(k)}"></i>${escapeText(k)}<small>${duration(m)}</small></span>`).join('')}</div>`
  const lanes=DESK.halves.filter(([a,b])=>spans.some(sp=>sp.e>a&&sp.s<b)).map(([a,b])=>`<div class="deskHalf"><span class="sub">${a<900?'午前':'午後'} ${hm(a)}〜${b>=1440?'翌':''}${hm(b)}</span>${deskFlowLane(spans,sel,[a,b])}</div>`).join('')
- return `<div class="row"><b>その時間は何をしてたか</b><span class="sub">帯・行をタップで詳しく</span></div>${lanes}${keys}<div class="deskSpans">${spans.map((sp,i)=>deskSpanRow(sp,i,sel,infos[i])).join('')}</div>`
+ return `<div class="row"><b>その時間は何をしてたか</b><span class="sub">帯・行をタップで詳しく</span></div>${deskMangaLine(mg)}${lanes}${keys}<div class="deskSpans">${spans.map((sp,i)=>deskSpanRow(sp,i,sel,infos[i])).join('')}</div>`
 }
 // ドーナツの一覧は幅が狭いので短い名前で出す（図の帯・凡例・区間は元の名前）
-const DESK_DOING_SHORT={'ミューズとやり取り':'ミューズ','タブレットで絵・漫画':'絵・漫画','手元の作業（スマホ・メモ等）':'手元の作業','手元のノートPC':'ノートPC'}
+const DESK_DOING_SHORT={'ミューズとやり取り':'ミューズ','タブレットで絵・漫画':'絵・漫画','漫画を描いてる':'漫画','手元の作業（スマホ・メモ等）':'手元の作業','手元のノートPC':'ノートPC'}
 // 複合ラベルの行（無ければ payload.doing.segs から作る）
 const deskDoingTrack=p=>(p?.tracks||[]).find(deskIsDoing)||(Array.isArray(p?.doing?.segs)&&p.doing.segs.length?{key:'doing',kind:'category',label:'行動',segs:p.doing.segs}:null)
 // payload.hands / payload.hand がオブジェクト形（minutes・labels・segs を持つ）か
@@ -306,7 +322,7 @@ async function deskView(d){
  <div class="deskRawIn"><div class="row"><b>記録の段</b><span class="sub">帯をタップで詳しく</span></div>${deskTimeline(p,sleep,habits,deskSel)}${deskLegend(p,habits)}<div class="deskStats">${stats}</div>
  ${shares?`<div class="deskShares">${shares}</div>`:''}
  <div class="deskList"><div class="row"><b>在席の切れ目ごと</b><span class="sub">タップで詳しく</span></div>${deskBlocks(deskBlocksNow,deskSel)}</div></div></details>`:''
- return toy+card(deskFlowCard(spans,infos,deskSpanSel)+`<p class="sub deskNote">${notice}</p>`,'deskCard deskFlow')+
+ return toy+card(deskFlowCard(spans,infos,deskSpanSel,p?deskMangaOf(p):null)+`<p class="sub deskNote">${notice}</p>`,'deskCard deskFlow')+
  (pie?card(pie+'<p class="sub deskNote">上の区間の行動で数えた合計。10分未満の切り替わりは前後の区間に含む。声の回数は周囲の音・通話相手も含む</p>','deskCard deskShares deskMain'):'')+
  (raw?card(raw,'deskCard'):'')+
  (p?.transcripts?.length?card('<details><summary>発話ログ（0〜24時） '+p.transcripts.length+'件</summary>'+

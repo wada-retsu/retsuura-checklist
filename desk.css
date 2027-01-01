@@ -102,3 +102,12 @@ body:has(.deskCard) .toy .track{margin:3px 0 5px}
 .deskRawIn .deskShares{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
 .deskRawIn .deskList{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
 .deskRawIn .deskList>.row{padding:0 2px;font-size:14px}
+/* 2027-01-01 夜 漫画を描いてた合計（第一画面） */
+.deskManga{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;margin:8px 2px 4px;padding:8px 12px;border-radius:12px;background:rgba(224,123,255,.13);border:1px solid rgba(224,123,255,.45)}
+.deskManga i{display:inline-block;width:12px;height:12px;border-radius:3px;align-self:center}
+.deskManga span{font-size:15px;color:var(--ink)}
+.deskManga b{font-size:22px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.deskManga small{font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
+.deskManga p{flex-basis:100%;margin:0;font-size:12px;color:var(--sub)}
+.deskManga.zero{background:transparent;border-color:rgba(255,255,255,.12)}
+.deskManga.zero b{font-size:16px;color:var(--sub)}
