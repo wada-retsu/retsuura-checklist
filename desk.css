@@ -1,4 +1,4 @@
-/* 行動タブ（窓口AIダッシュボード） 2026-12-31 マリナ試作 / 2027-01-01 図を大きく（マリナ） */
+/* 行動タブ（窓口AIダッシュボード） 2026-12-31 マリナ試作 / 2027-01-01 図を大きく・夕 統合した流れを第一画面に（マリナ） */
 .deskCard{padding:11px 10px}
 .deskCard>.row{padding:0 2px;font-size:15px}
 .deskHalf{margin-top:8px}
@@ -64,3 +64,41 @@ body:has(.deskCard) .toy .art{width:30%}
 body:has(.deskCard) .card{margin-block:8px}
 body:has(.deskCard) .toy .track{margin:3px 0 5px}
 .toy .sub2{font-weight:600;opacity:.75;font-size:12px;margin-top:1px}
+/* 統合した流れ（第一画面） 2027-01-01 夕 */
+.deskFlowLane .dt{font-size:13px}
+.deskFlowLane .ds{cursor:pointer}
+.deskFlowLane .ds.none{fill:transparent;stroke:#ffffff30;stroke-dasharray:3 3}
+.deskFlowLane .ds.on{stroke:#fff;stroke-width:2.2}
+.deskFlowKeys{gap:6px 14px;font-size:14px;color:var(--ink);margin:10px 2px 4px}
+.deskFlowKeys i{width:12px;height:12px}
+.deskFlowKeys small{margin-left:5px;color:var(--sub);font-size:12.5px;font-variant-numeric:tabular-nums}
+.deskSpans{margin-top:8px}
+.deskSpan{border-top:1px solid var(--line)}
+.deskSpan summary{display:flex;align-items:center;gap:8px;padding:10px 2px;list-style:none;min-width:0}
+.deskSpan summary::-webkit-details-marker{display:none}
+.deskSpan summary>i{flex:none;width:6px;align-self:stretch;border-radius:3px;margin:0}
+.deskSpan summary>.num{flex:none;width:92px;color:var(--sub);font-size:13.5px;font-variant-numeric:tabular-nums}
+.deskSpanT{flex:1;min-width:0;display:flex;flex-direction:column}
+.deskSpanT b{font-size:16px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+.deskSpanT small{font-size:12.5px;color:var(--sub);line-height:1.4}
+.deskSpanD{flex:none;font-size:12.5px;color:var(--sub);font-variant-numeric:tabular-nums}
+.deskSpan.off .deskSpanT b{color:var(--sub);font-weight:500}
+.deskSpan p{margin:0 4px 6px 16px;font-size:13.5px;line-height:1.6}
+.deskSpan .deskApp{margin-left:16px}
+.deskMixBar{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:0 4px 6px 16px;gap:1px}
+.deskMixBar i{display:block;height:100%}
+/* 1日の内訳（統合）は大きめ */
+.deskMain .deskPieBody{flex-direction:column;align-items:stretch;gap:10px}
+.deskMain .deskDonut{width:170px;height:170px;align-self:center}
+.deskMain .deskPieList{font-size:14.5px}
+.deskMain .deskPieList li{padding:4px 0}
+/* 詳しい記録（畳む） */
+.deskRaw>summary{display:flex;align-items:baseline;gap:8px;padding:6px 2px;list-style:none;font-size:15px;cursor:pointer}
+.deskRaw>summary::-webkit-details-marker{display:none}
+.deskRaw>summary::after{content:'開く ▾';margin-left:auto;font-size:12.5px;color:var(--acc)}
+.deskRaw[open]>summary::after{content:'閉じる ▴'}
+.deskRawIn{margin-top:6px}
+.deskRawIn>.row{padding:0 2px;font-size:14px}
+.deskRawIn .deskShares{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+.deskRawIn .deskList{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+.deskRawIn .deskList>.row{padding:0 2px;font-size:14px}

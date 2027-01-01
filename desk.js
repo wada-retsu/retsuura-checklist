@@ -11,10 +11,12 @@
 //  payload.hands {step, labels:{キー:表示名}, minutes:{キー:分}, segs}。labels の表示名はキーに引き直して色・表示を揃える
 // 2027-01-01 複合ラベル（手元カメラとPC画面の突き合わせ、REPORT-activity-combined.md）: tracks key:'doing'（segs の値はラベル）、
 //  payload.doing {step, labels:[並び], minutes:{ラベル:分}, segs, signals}、blocks[].doing [[ラベル,分]]。図では一番上の「行動」行に出す
+// 2027-01-01 夕 統合表示（REPORT-desk-integrated.md）: 第一画面は「その時間は何をしてたか」の1本の流れ。行動ラベル（無ければPCの分類）と離席を
+//  1分ごとに並べ、10分未満のちらつきと20分未満の「在席（詳細不明）」を前後に吸収して区間にする。在席・PC・声・手元・習慣の段は「詳しい記録」に畳む
 const DESK={start:300,end:1500,x0:36,x1:354,maxRows:8,halves:[[300,900],[900,1500]],view:[300,1500]}
 const DESK_COLORS={present:'#c4e37a',away:'#4a5268',unknown:'#363c50','制作':'#ffbd83','AI・開発':'#86d6ff','視聴':'#ff98ae','ゲーム':'#b9a8ff','ブラウザ':'#7fd8c8','その他':'#8a93ad','操作なし':'#3a4157','離席':'#4a5268',voice:'#c4e37a',ai:'#86d6ff',habit:'#ffdd77',
  keyboard:'#a3b5ff',mouse:'#a3b5ff',paper:'#ffe9a8',memo:'#ffe9a8',tablet:'#ff9fe0',pen:'#ff9fe0',other:'#7d8599','手元なし':'#363c50',phone:'#ffb36b',laptop:'#9fe0c8',
- 'ミューズとやり取り':'#86d6ff','PC作業':'#a3b5ff','動画視聴':'#ff98ae','メモ書き':'#ffe9a8','スマホ':'#ffb36b','タブレットで絵・漫画':'#ff9fe0','手元のノートPC':'#9fe0c8','手元の作業（スマホ・メモ等）':'#d9c9a3','不明':'#4a5268'}
+ 'ミューズとやり取り':'#86d6ff','PC作業':'#a3b5ff','動画視聴':'#ff98ae','メモ書き':'#ffe9a8','スマホ':'#ffb36b','タブレットで絵・漫画':'#ff9fe0','手元のノートPC':'#9fe0c8','手元の作業（スマホ・メモ等）':'#d9c9a3','不明':'#4a5268','在席（詳細不明）':'#66708a','記録なし':'#262b3b','その他の作業':'#8a93ad'}
 const DESK_LABELS={present:'在席',away:'離席',unknown:'不明'}
 const DESK_HAND={keyboard:'キー・マウス',mouse:'マウス',paper:'メモ・紙',memo:'メモ・紙',tablet:'タブレット',pen:'タブレット',phone:'スマホ',laptop:'ノートPC',other:'手元その他',unknown:'手元不明',none:'手元なし'}
 const deskHandLabel=k=>DESK_HAND[k]||k
@@ -30,6 +32,99 @@ const deskNum=x=>{const n=+x;return Number.isFinite(n)?n:0}
 const deskSegRect=(s,e,y,h,fill,t)=>`<rect x="${deskX(s)}" y="${y}" width="${Math.max(1,deskX(e)-deskX(s))}" height="${h}" rx="3" fill="${fill}">${deskTitle(s,e,t)}</rect>`
 const deskIsHand=t=>t.key==='hand'||t.key==='hands'||t.kind==='hand'
 const deskIsDoing=t=>t.key==='doing'
+// ---- 統合した流れ（第一画面） ----
+const DESK_U='在席（詳細不明）',DESK_FLOW_MIN=10,DESK_WEAK_MIN=20
+const deskWeak=v=>v===DESK_U||v==='記録なし'
+// 表示名。行動ラベルの「その他」は PC の分類の「その他」と紛れるので名前を変える。「不明」「操作なし」は在席（詳細不明）
+const deskFlowName=(v,fromDoing)=>v==='不明'||v==='操作なし'?DESK_U:fromDoing&&v==='その他'?'その他の作業':v
+function deskFlow(p,sleep){
+ const tr=p?.tracks||[],pres=tr.find(t=>t.key==='presence'),doing=deskDoingTrack(p)
+ const base=doing||tr.find(t=>t.key==='pc')||tr.find(t=>t.kind==='category'&&!deskIsHand(t))
+ const from=sleep?.wake!=null&&sleep.wake>DESK.start&&sleep.wake<DESK.end?Math.floor(sleep.wake):DESK.start
+ const to=sleep?.bed!=null&&sleep.bed>from&&sleep.bed<DESK.end?Math.ceil(sleep.bed):DESK.end
+ const lab=new Array(Math.max(0,to-from)).fill(null)
+ const put=(segs,f)=>{for(const r of Array.isArray(segs)?segs:[]){if(!Array.isArray(r))continue;const [s,e,v]=r;if(!Number.isFinite(+s)||!Number.isFinite(+e))continue;for(let m=Math.max(from,Math.round(+s));m<Math.min(to,Math.round(+e));m++)f(m-from,v)}}
+ put(pres?.segs,(i,v)=>{lab[i]=v==='away'?'離席':v==='present'?DESK_U:null})
+ put(base?.segs,(i,v)=>{if(v==null)return;const l=deskFlowName(String(v),!!doing);if(l===DESK_U&&lab[i]==='離席')return;lab[i]=l})
+ let runs=[]
+ lab.forEach((v,i)=>{const m=from+i,r=runs[runs.length-1];if(r&&r.v===v&&r.e===m)r.e++;else runs.push({s:m,e:m+1,v})})
+ // 先頭と末尾の記録なしは落とし、間の記録なしは区間として持つ
+ while(runs.length&&runs[0].v==null)runs.shift()
+ while(runs.length&&runs[runs.length-1].v==null)runs.pop()
+ runs.forEach(r=>{if(r.v==null)r.v='記録なし';r.mix=new Map([[r.v,r.e-r.s]])})
+ const len=r=>r.e-r.s
+ const merge=(a,b)=>{a.s=Math.min(a.s,b.s);a.e=Math.max(a.e,b.e);for(const [k,m] of b.mix)a.mix.set(k,(a.mix.get(k)||0)+m)}
+ const coalesce=()=>{const o=[];for(const r of runs){const l=o[o.length-1];if(l&&l.v===r.v&&l.e===r.s)merge(l,r);else o.push(r)}runs=o}
+ // 短い区間から順に、隣へ吸収する（両隣が同じなら3つをつなぐ。片方が弱い区間なら強い方へ、それ以外は長い方へ）
+ const absorb=(limit,pick)=>{for(let guard=0;guard<5000;guard++){
+  let best=-1
+  runs.forEach((r,i)=>{if(pick(r)&&len(r)<limit&&runs.length>1&&(best<0||len(r)<len(runs[best])))best=i})
+  if(best<0)return
+  const r=runs[best],L=runs[best-1],R=runs[best+1]
+  if(L&&R&&L.v===R.v){merge(L,r);merge(L,R);runs.splice(best,2);continue}
+  const t=!L?R:!R?L:deskWeak(L.v)!==deskWeak(R.v)?(deskWeak(L.v)?R:L):len(L)>=len(R)?L:R
+  merge(t,r);runs.splice(best,1);coalesce()
+ }}
+ coalesce()
+ absorb(DESK_WEAK_MIN,r=>deskWeak(r.v))
+ absorb(DESK_FLOW_MIN,()=>true)
+ // 吸収の結果、中身の多い方が主役になるように揃える（弱い区間のラベルは主役にしない）
+ for(const r of runs){const top=[...r.mix].filter(([k])=>!deskWeak(k)).sort((a,b)=>b[1]-a[1])[0];if(top&&top[1]>(deskWeak(r.v)?0:r.mix.get(r.v)||0))r.v=top[0]}
+ coalesce()
+ return runs
+}
+// 区間に重なる在席区間（blocks）から、アプリ・画面・声・AI・習慣を重なりの割合で拾う
+function deskSpanInfo(sp,p,habitMarks,handTrack){
+ const apps=new Map(),pages=[],hand=new Map()
+ for(const b of p?.blocks||[]){
+  const o=Math.min(b.e,sp.e)-Math.max(b.s,sp.s);if(o<=0||!(b.e>b.s))continue
+  const f=o/(b.e-b.s)
+  for(const a of b.apps||[])if(Array.isArray(a)&&a[0]!=null)apps.set(String(a[0]),(apps.get(String(a[0]))||0)+deskNum(a[1])*f)
+  if(f>=.3)pages.push(...deskTitlesOf(b))
+ }
+ for(const [s,e,v] of handTrack?.segs||[]){const o=Math.min(e,sp.e)-Math.max(s,sp.s);if(o>0){const k=deskHandKey(String(v));if(k!=='unknown'&&k!=='none')hand.set(k,(hand.get(k)||0)+o)}}
+ const vt=(p?.tracks||[]).find(t=>t.kind==='density'&&Array.isArray(t.series)),cnt=[0,0]
+ if(vt&&vt.step>0)vt.series.slice(0,2).forEach((se,j)=>(se.values||[]).forEach((n,i)=>{const m=DESK.start+i*vt.step;if(m>=sp.s&&m<sp.e)cnt[j]+=deskNum(n)}))
+ const seen=new Set()
+ return {apps:[...apps].map(([a,m])=>[a,Math.round(m)]).filter(([,m])=>m>0).sort((a,b)=>b[1]-a[1]),
+  pages:pages.filter(x=>{const k=x.app+'|'+x.t;if(seen.has(k))return false;seen.add(k);return true}),
+  hand:[...hand].map(([k,m])=>[k,Math.round(m)]).filter(([,m])=>m>0).sort((a,b)=>b[1]-a[1]),
+  voice:cnt[0],ai:cnt[1],habits:habitMarks.filter(([m])=>m>=sp.s&&m<sp.e).map(([,l])=>l)}
+}
+function deskFlowLane(spans,sel,[v0,v1]){
+ DESK.view=[v0,v1]
+ const y=20,h=44
+ const hours=[];for(let m=v0;m<=v1;m+=60)hours.push(m)
+ const ticks=hours.map(m=>`<line x1="${deskX(m)}" x2="${deskX(m)}" y1="15" y2="${y+h+3}" class="${m%180===0?'dg dg3':'dg'}"/><text x="${Math.min(DESK.x1-6,Math.max(DESK.x0+6,deskX(m)))}" y="12" class="dt">${Math.floor(m/60)%24}</text>`).join('')
+ const bars=spans.map((sp,i)=>deskIn(sp.s,sp.e)?`<rect x="${deskX(sp.s)}" y="${y}" width="${Math.max(1.5,deskX(sp.e)-deskX(sp.s)-.8)}" height="${h}" rx="4" fill="${deskColor(sp.v)}" class="ds${i===sel?' on':''}${sp.v==='記録なし'?' none':''}" data-desk-span="${i}">${deskTitle(sp.s,sp.e,sp.v)}</rect>`:'').join('')
+ DESK.view=[DESK.start,DESK.end]
+ return `<svg class="deskLine deskFlowLane" viewBox="0 0 360 ${y+h+6}" role="img" aria-label="${hm(v0)}から${hm(v1)}までの行動">${ticks}${bars}</svg>`
+}
+const deskMixOf=sp=>[...sp.mix].filter(([k,m])=>k!==sp.v&&!deskWeak(k)&&m>=5).sort((a,b)=>b[1]-a[1])
+function deskSpanRow(sp,i,sel,info){
+ // アプリ名は在席区間（blocks）単位の集計なので、3割以上を占めるものを2つまで並べる
+ const at=info.apps.reduce((a,[,m])=>a+m,0),top=info.apps.filter(([,m])=>m>=at*.3).slice(0,2).map(([a])=>a)
+ const pc=sp.v==='PC作業'&&top.length?`（${top.join('・')}）`:''
+ const mix=deskMixOf(sp)
+ const sub=mix.length?'ほか '+mix.slice(0,2).map(([k,m])=>(DESK_DOING_SHORT[k]||k)+' '+duration(m)).join('・'):''
+ const bar=[...sp.mix].filter(([,m])=>m>0).sort((a,b)=>b[1]-a[1])
+ const tot=bar.reduce((a,[,m])=>a+m,0)||1
+ const mixHtml=bar.length>1?`<div class="deskMixBar">${bar.map(([k,m])=>`<i style="width:${(100*m/tot).toFixed(1)}%;background:${deskColor(k)}"></i>`).join('')}</div><p class="deskHand">${bar.map(([k,m])=>`<span><i style="background:${deskColor(k)}"></i>${escapeText(k)} ${duration(m)}</span>`).join('')}</p>`:''
+ const facts=[info.voice?`声 ${info.voice}回`:'',info.ai?`AIとの会話 ${info.ai}回`:'',info.habits.length?'習慣 '+info.habits.join('・'):''].filter(Boolean)
+ const apps=info.apps.slice(0,4).map(([a,m])=>`<span>${escapeText(a)} ${duration(m)}</span>`).join('')
+ const handHtml=info.hand.length?`<p class="deskHand"><span class="sub">手元</span>${info.hand.map(([k,m])=>`<span><i style="background:${deskColor(k)}"></i>${escapeText(deskHandLabel(k))} ${duration(m)}</span>`).join('')}</p>`:''
+ const more=[mixHtml,facts.length?`<p class="sub">${facts.map(escapeText).join('　')}</p>`:'',apps?`<p class="deskHand"><span class="sub">PC</span>${apps}</p>`:'',info.pages.length?`<div class="deskApp"><p class="sub"><b>見ていた画面</b></p>${deskPages(info.pages)}</div>`:'',handHtml].join('')
+ return `<details class="deskSpan${sp.v==='離席'||sp.v==='記録なし'?' off':''}" data-desk-span-row="${i}"${i===sel?' open':''}><summary><i style="background:${deskColor(sp.v)}"></i><span class="num">${hm(sp.s)}–${hm(sp.e)}</span><span class="deskSpanT"><b>${escapeText(sp.v+pc)}</b>${sub?`<small>${escapeText(sub)}</small>`:''}</span><span class="deskSpanD">${duration(sp.e-sp.s)}</span></summary>${more||'<p class="sub">詳しい記録はありません</p>'}</details>`
+}
+// 統合した流れの合計（ラベルごと）。記録なしは数えない
+const deskFlowTotals=spans=>{const c=new Map();for(const sp of spans)if(sp.v!=='記録なし')c.set(sp.v,(c.get(sp.v)||0)+sp.e-sp.s);return [...c].sort((a,b)=>b[1]-a[1])}
+function deskFlowCard(spans,infos,sel){
+ if(!spans.length)return '<div class="row"><b>その時間は何をしてたか</b></div><p class="sub">この日の行動の記録はまだありません</p>'
+ const tot=deskFlowTotals(spans)
+ const keys=`<div class="deskKeys deskFlowKeys">${tot.map(([k,m])=>`<span><i style="background:${deskColor(k)}"></i>${escapeText(k)}<small>${duration(m)}</small></span>`).join('')}</div>`
+ const lanes=DESK.halves.filter(([a,b])=>spans.some(sp=>sp.e>a&&sp.s<b)).map(([a,b])=>`<div class="deskHalf"><span class="sub">${a<900?'午前':'午後'} ${hm(a)}〜${b>=1440?'翌':''}${hm(b)}</span>${deskFlowLane(spans,sel,[a,b])}</div>`).join('')
+ return `<div class="row"><b>その時間は何をしてたか</b><span class="sub">帯・行をタップで詳しく</span></div>${lanes}${keys}<div class="deskSpans">${spans.map((sp,i)=>deskSpanRow(sp,i,sel,infos[i])).join('')}</div>`
+}
 // ドーナツの一覧は幅が狭いので短い名前で出す（図の帯・凡例・区間は元の名前）
 const DESK_DOING_SHORT={'ミューズとやり取り':'ミューズ','タブレットで絵・漫画':'絵・漫画','手元の作業（スマホ・メモ等）':'手元の作業','手元のノートPC':'ノートPC'}
 // 複合ラベルの行（無ければ payload.doing.segs から作る）
@@ -74,12 +169,12 @@ function deskHalf(tracks,sleep,blocks,sel,[v0,v1]){
  return `<svg class="deskLine" viewBox="0 0 360 ${H}" role="img" aria-label="${hm(v0)}から${hm(v1)}までの行動">${night}${ticks}${rows}${sun}${moon}${hit}</svg>`
 }
 function deskTimeline(p,sleep,habits,sel){
- const tracks=[deskDoingTrack(p),...(p?.tracks||[]).filter(t=>!deskIsDoing(t)),habits].filter(t=>t&&deskKinds[t.kind])
+ const tracks=[...(p?.tracks||[]).filter(t=>!deskIsDoing(t)),habits].filter(t=>t&&deskKinds[t.kind])
  return DESK.halves.map(([a,b],i)=>`<div class="deskHalf"><span class="sub">${i?'午後':'午前'} ${hm(a)}〜${b>=1440?'翌':''}${hm(b)}</span>${deskHalf(tracks,sleep,p?.blocks||[],sel,[a,b])}</div>`).join('')
 }
 function deskLegend(p,habits){
  const seen=new Map()
- for(const t of [deskDoingTrack(p),...(p?.tracks||[]).filter(t=>!deskIsDoing(t))].filter(Boolean)){
+ for(const t of (p?.tracks||[]).filter(t=>!deskIsDoing(t))){
   if(deskIsDoing(t))(t.segs||[]).forEach(([,,v])=>v!=='不明'&&seen.set(v,v))
   else if(deskIsHand(t))(t.segs||[]).forEach(([,,v])=>{const k=deskHandKey(v);if(k!=='unknown'&&k!=='none')seen.set(k,deskHandLabel(k))})
   else if(t.kind==='category')(t.segs||[]).forEach(([,,v])=>v!=='操作なし'&&seen.set(v,v))
@@ -164,11 +259,7 @@ function deskShares(p){
  const pc=tr.find(t=>t.key==='pc')||tr.find(t=>t.kind==='category'&&!deskIsHand(t)&&!deskIsDoing(t))
  const c=new Map()
  for(const [s,e,v] of pc?.segs||[])c.set(v,(c.get(v)||0)+Math.max(0,Math.min(e,DESK.end)-Math.max(s,DESK.start)))
- // 行動（手元とPCの突き合わせ）。payload.doing.minutes、無ければ行動の行の合計。不明は出さない
- let dm=deskPairs(p?.doing?.minutes).map(([k,m])=>[String(k),deskNum(m)])
- if(!dm.length){const h=new Map();for(const [s,e,v] of deskDoingTrack(p)?.segs||[])h.set(v,(h.get(v)||0)+Math.max(0,e-s));dm=[...h]}
- dm=dm.filter(([k])=>k!=='不明')
- const out=[dm.length?deskDonut('手元とPCで何をしていたか',dm.map(([k,m])=>[k,DESK_DOING_SHORT[k]||k,Math.round(m)]),['行動']):'',deskDonut('PCで何をしていたか',[...c].map(([k,m])=>[k,k,Math.round(m)]),['PC'])]
+ const out=[deskDonut('PCで何をしていたか',[...c].map(([k,m])=>[k,k,Math.round(m)]),['PC'])]
  const ht=deskHandTrack(p),ho=deskHandObj(p)
  let hand=deskPairs(ho?ho.minutes:p?.hand??p?.hands).map(([k,m])=>[deskHandKey(String(k)),deskNum(m)])
  if(!hand.length&&ht){const h=new Map();for(const [s,e,v] of ht.segs||[])h.set(deskHandKey(v),(h.get(deskHandKey(v))||0)+Math.max(0,e-s));hand=[...h]}
@@ -176,7 +267,7 @@ function deskShares(p){
  if(hand.length)out.push(deskDonut('手元で何をしていたか',hand.map(([k,m])=>[k,deskHandLabel(k),Math.round(m)]),['手元']))
  return out.filter(Boolean).join('')
 }
-let deskSel=-1,deskBlocksNow=[],deskDayStats=''
+let deskSel=-1,deskBlocksNow=[],deskDayStats='',deskSpanSel=-1
 async function deskView(d){
  const ds=fmtDate(d),next=fmtDate(shiftDay(d,1))
  const [rows,health,checks]=await Promise.all([
@@ -205,19 +296,33 @@ async function deskView(d){
  deskBlocksNow=(p?.blocks||[]).map((b,i)=>({...b,i,habits:habitMarks.filter(([m])=>m>=b.s&&m<b.e).map(([,l])=>l),handList:deskHandOf(b,handTrack)}))
  deskDayStats=stats
  const shares=p?deskShares(p):''
- return toy+card(`<div class="row"><b>行動の流れ</b><span class="sub">帯をタップで詳しく</span></div>${deskTimeline(p,sleep,habits,deskSel)}${deskLegend(p,habits)}<div class="deskStats">${stats}</div>`,'deskCard')+
- (shares?card(shares,'deskCard deskShares'):'')+
- card(`<div class="row"><b>何をしていたか</b><span class="sub">タップで詳しく</span></div>${deskBlocks(deskBlocksNow,deskSel)}<p class="sub deskNote">${notice}${p?'　声の回数は周囲の音・通話相手も含む':''}</p>`,'deskCard deskList')+
+ // 第一画面: 統合した流れ → 1日の内訳。生データの段は「詳しい記録」に畳む
+ const spans=p?deskFlow(p,sleep):[]
+ deskSpanSel=-1
+ const infos=spans.map(sp=>deskSpanInfo(sp,p,habitMarks,handTrack))
+ const tot=deskFlowTotals(spans)
+ const pie=tot.length?deskDonut('1日の内訳',tot.map(([k,m])=>[k,DESK_DOING_SHORT[k]||k,m]),['合計']):''
+ const raw=p?`<details class="deskRaw"><summary><b>詳しい記録</b><span class="sub">在席・PC・声・手元・習慣</span></summary>
+ <div class="deskRawIn"><div class="row"><b>記録の段</b><span class="sub">帯をタップで詳しく</span></div>${deskTimeline(p,sleep,habits,deskSel)}${deskLegend(p,habits)}<div class="deskStats">${stats}</div>
+ ${shares?`<div class="deskShares">${shares}</div>`:''}
+ <div class="deskList"><div class="row"><b>在席の切れ目ごと</b><span class="sub">タップで詳しく</span></div>${deskBlocks(deskBlocksNow,deskSel)}</div></div></details>`:''
+ return toy+card(deskFlowCard(spans,infos,deskSpanSel)+`<p class="sub deskNote">${notice}</p>`,'deskCard deskFlow')+
+ (pie?card(pie+'<p class="sub deskNote">上の区間の行動で数えた合計。10分未満の切り替わりは前後の区間に含む。声の回数は周囲の音・通話相手も含む</p>','deskCard deskShares deskMain'):'')+
+ (raw?card(raw,'deskCard'):'')+
  (p?.transcripts?.length?card('<details><summary>発話ログ（0〜24時） '+p.transcripts.length+'件</summary>'+
  p.transcripts.map(r=>'<p style="white-space:pre-wrap;overflow-wrap:anywhere">'+escapeText(r.time.slice(11,19))+' '+escapeText(({heard:'声',wake:'呼びかけ',ack:'応答',reply:'AI'})[r.event]||r.event)+'　'+escapeText(r.text||r.reply||r.request||r.word)+'</p>').join('')+'</details>','deskCard'):'')
 }
 // 時間帯バーをタップ → その区間の行を開く（他は閉じる）。行を開いた時はバー側も強調する。
 panel.addEventListener('click',e=>{
+ const span=e.target.closest('[data-desk-span]')
+ if(span)return deskSpanPick(+span.dataset.deskSpan,true)
  const hit=e.target.closest('[data-desk-block]')
  if(!hit)return
  deskPick(+hit.dataset.deskBlock,true)
 })
 panel.addEventListener('toggle',e=>{
+ const sr=e.target.closest?.('[data-desk-span-row]')
+ if(sr){if(sr.open)deskSpanPick(+sr.dataset.deskSpanRow,false);else if(!panel.querySelector('[data-desk-span-row][open]'))deskSpanPick(-1,false);return}
  const row=e.target.closest?.('[data-desk-row]')
  if(!row)return
  if(row.open)deskPick(+row.dataset.deskRow,false)
@@ -239,6 +344,18 @@ function deskPick(i,openRow){
   if(me&&openRow){r.closest('.deskMore')?.setAttribute('open','');target=r}
  })
  // 図が大きくなり一覧が画面外になるので、バーから選んだ時は開いた行まで送る
+ target?.scrollIntoView?.({block:'nearest',behavior:'smooth'})
+}
+function deskSpanPick(i,openRow){
+ deskSpanSel=i
+ panel.querySelectorAll('[data-desk-span]').forEach(r=>r.classList.toggle('on',+r.dataset.deskSpan===i))
+ let target=null
+ panel.querySelectorAll('[data-desk-span-row]').forEach(r=>{
+  const me=+r.dataset.deskSpanRow===i
+  if(openRow)r.open=me
+  else if(!me&&r.open)r.open=false
+  if(me&&openRow)target=r
+ })
  target?.scrollIntoView?.({block:'nearest',behavior:'smooth'})
 }
 async function enableDesk(){
