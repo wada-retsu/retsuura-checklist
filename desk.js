@@ -9,13 +9,16 @@
 //  tracks に key:'hand'（kind:'category' か 'state' か 'hand'）の行、payload.hand（1日の手元の合計、blocks[].hand と同じ形）
 // 2027-01-01 記録側の実形式も受ける（REPORT-desk-record.md）: blocks[].hands [[表示名,分]]、tracks key:'hands'（segs の値は表示名）、
 //  payload.hands {step, labels:{キー:表示名}, minutes:{キー:分}, segs}。labels の表示名はキーに引き直して色・表示を揃える
+// 2027-01-01 複合ラベル（手元カメラとPC画面の突き合わせ、REPORT-activity-combined.md）: tracks key:'doing'（segs の値はラベル）、
+//  payload.doing {step, labels:[並び], minutes:{ラベル:分}, segs, signals}、blocks[].doing [[ラベル,分]]。図では一番上の「行動」行に出す
 const DESK={start:300,end:1500,x0:36,x1:354,maxRows:8,halves:[[300,900],[900,1500]],view:[300,1500]}
 const DESK_COLORS={present:'#c4e37a',away:'#4a5268',unknown:'#363c50','制作':'#ffbd83','AI・開発':'#86d6ff','視聴':'#ff98ae','ゲーム':'#b9a8ff','ブラウザ':'#7fd8c8','その他':'#8a93ad','操作なし':'#3a4157','離席':'#4a5268',voice:'#c4e37a',ai:'#86d6ff',habit:'#ffdd77',
- keyboard:'#a3b5ff',mouse:'#a3b5ff',paper:'#ffe9a8',memo:'#ffe9a8',tablet:'#ff9fe0',pen:'#ff9fe0',other:'#7d8599','手元なし':'#363c50'}
+ keyboard:'#a3b5ff',mouse:'#a3b5ff',paper:'#ffe9a8',memo:'#ffe9a8',tablet:'#ff9fe0',pen:'#ff9fe0',other:'#7d8599','手元なし':'#363c50',phone:'#ffb36b',laptop:'#9fe0c8',
+ 'ミューズとやり取り':'#86d6ff','PC作業':'#a3b5ff','動画視聴':'#ff98ae','メモ書き':'#ffe9a8','スマホ':'#ffb36b','タブレットで絵・漫画':'#ff9fe0','手元のノートPC':'#9fe0c8','手元の作業（スマホ・メモ等）':'#d9c9a3','不明':'#4a5268'}
 const DESK_LABELS={present:'在席',away:'離席',unknown:'不明'}
-const DESK_HAND={keyboard:'キー・マウス',mouse:'マウス',paper:'メモ・紙',memo:'メモ・紙',tablet:'タブレット',pen:'タブレット',other:'手元その他',unknown:'手元不明',none:'手元なし'}
+const DESK_HAND={keyboard:'キー・マウス',mouse:'マウス',paper:'メモ・紙',memo:'メモ・紙',tablet:'タブレット',pen:'タブレット',phone:'スマホ',laptop:'ノートPC',other:'手元その他',unknown:'手元不明',none:'手元なし'}
 const deskHandLabel=k=>DESK_HAND[k]||k
-const DESK_HAND_ALIAS={'入力':'keyboard','キーボード':'keyboard','キーボード・マウス':'keyboard','紙メモ':'paper','紙':'paper','メモ':'paper','電子ペン':'tablet','ペン':'tablet','その他':'other','不在・不明':'unknown','不明':'unknown'}
+const DESK_HAND_ALIAS={'入力':'keyboard','キーボード':'keyboard','キーボード・マウス':'keyboard','紙メモ':'paper','紙':'paper','メモ':'paper','電子ペン':'tablet','ペン':'tablet','その他':'other','不在・不明':'unknown','不明':'unknown','手元のノートPC':'laptop','ノートPC':'laptop'}
 const deskHandKey=k=>DESK_HAND[k]?k:DESK_HAND_ALIAS[k]||Object.keys(DESK_HAND).find(x=>DESK_HAND[x]===k)||k
 const deskX=m=>DESK.x0+(Math.min(DESK.view[1],Math.max(DESK.view[0],m))-DESK.view[0])/(DESK.view[1]-DESK.view[0])*(DESK.x1-DESK.x0)
 const deskIn=(s,e)=>e>DESK.view[0]&&s<DESK.view[1]
@@ -26,6 +29,11 @@ const deskTitle=(s,e,t)=>`<title>${hm(s)}–${hm(e)} ${escapeText(t)}</title>`
 const deskNum=x=>{const n=+x;return Number.isFinite(n)?n:0}
 const deskSegRect=(s,e,y,h,fill,t)=>`<rect x="${deskX(s)}" y="${y}" width="${Math.max(1,deskX(e)-deskX(s))}" height="${h}" rx="3" fill="${fill}">${deskTitle(s,e,t)}</rect>`
 const deskIsHand=t=>t.key==='hand'||t.key==='hands'||t.kind==='hand'
+const deskIsDoing=t=>t.key==='doing'
+// ドーナツの一覧は幅が狭いので短い名前で出す（図の帯・凡例・区間は元の名前）
+const DESK_DOING_SHORT={'ミューズとやり取り':'ミューズ','タブレットで絵・漫画':'絵・漫画','手元の作業（スマホ・メモ等）':'手元の作業','手元のノートPC':'ノートPC'}
+// 複合ラベルの行（無ければ payload.doing.segs から作る）
+const deskDoingTrack=p=>(p?.tracks||[]).find(deskIsDoing)||(Array.isArray(p?.doing?.segs)&&p.doing.segs.length?{key:'doing',kind:'category',label:'行動',segs:p.doing.segs}:null)
 // payload.hands / payload.hand がオブジェクト形（minutes・labels・segs を持つ）か
 const deskHandObj=p=>[p?.hands,p?.hand].find(h=>h&&typeof h==='object'&&!Array.isArray(h)&&(h.minutes||h.labels||h.segs))
 // 記録側の labels（キー→表示名）を表示名→キーの引き直しに足す
@@ -48,7 +56,7 @@ const deskKinds={
 }
 deskKinds.hand=deskKinds.category
 const deskRowH={state:16,category:28,hand:20,density:34,marks:14}
-const deskRowLabel=t=>deskIsHand(t)?'手元':t.label
+const deskRowLabel=t=>deskIsHand(t)?'手元':deskIsDoing(t)?'行動':t.label
 function deskHalf(tracks,sleep,blocks,sel,[v0,v1]){
  DESK.view=[v0,v1]
  let y=22
@@ -66,13 +74,14 @@ function deskHalf(tracks,sleep,blocks,sel,[v0,v1]){
  return `<svg class="deskLine" viewBox="0 0 360 ${H}" role="img" aria-label="${hm(v0)}から${hm(v1)}までの行動">${night}${ticks}${rows}${sun}${moon}${hit}</svg>`
 }
 function deskTimeline(p,sleep,habits,sel){
- const tracks=[...(p?.tracks||[]),habits].filter(t=>t&&deskKinds[t.kind])
+ const tracks=[deskDoingTrack(p),...(p?.tracks||[]).filter(t=>!deskIsDoing(t)),habits].filter(t=>t&&deskKinds[t.kind])
  return DESK.halves.map(([a,b],i)=>`<div class="deskHalf"><span class="sub">${i?'午後':'午前'} ${hm(a)}〜${b>=1440?'翌':''}${hm(b)}</span>${deskHalf(tracks,sleep,p?.blocks||[],sel,[a,b])}</div>`).join('')
 }
 function deskLegend(p,habits){
  const seen=new Map()
- for(const t of p?.tracks||[]){
-  if(deskIsHand(t))(t.segs||[]).forEach(([,,v])=>{const k=deskHandKey(v);if(k!=='unknown'&&k!=='none')seen.set(k,deskHandLabel(k))})
+ for(const t of [deskDoingTrack(p),...(p?.tracks||[]).filter(t=>!deskIsDoing(t))].filter(Boolean)){
+  if(deskIsDoing(t))(t.segs||[]).forEach(([,,v])=>v!=='不明'&&seen.set(v,v))
+  else if(deskIsHand(t))(t.segs||[]).forEach(([,,v])=>{const k=deskHandKey(v);if(k!=='unknown'&&k!=='none')seen.set(k,deskHandLabel(k))})
   else if(t.kind==='category')(t.segs||[]).forEach(([,,v])=>v!=='操作なし'&&seen.set(v,v))
   else if(t.kind==='density')t.series.slice(1).forEach(s=>seen.set(s.key,s.short||s.label))
  }
@@ -124,8 +133,10 @@ function deskRow(b,i,sel){
   return `<div class="deskApp"><p class="sub"><b>${escapeText(a[0])}</b> ${duration(a[1])}</p>${mine.length?deskPages(mine):''}</div>`
  }).join('')
  const loose=titles.filter((_,k)=>!used.has(k)).map(x=>x.app?{...x,t:x.app+'　'+x.t}:x)
+ const doing=deskPairs(b.doing).map(([k,m])=>[String(k),m==null?null:Math.round(deskNum(m))]).filter(([k,m])=>k!=='不明'&&m!==0)
+ const doingHtml=doing.length?`<p class="deskHand"><span class="sub">行動</span>${doing.map(([k,m])=>`<span><i style="background:${deskColor(k)}"></i>${escapeText(k)}${m?' '+duration(m):''}</span>`).join('')}</p>`:''
  const handHtml=hand.length?`<p class="deskHand"><span class="sub">手元</span>${hand.map(([k,m])=>`<span><i style="background:${deskColor(k)}"></i>${escapeText(deskHandLabel(k))}${m?' '+duration(m):''}</span>`).join('')}</p>`:''
- const more=[...(b.lines||[]).map(l=>`<p>${escapeText(l)}</p>`),apps,loose.length?`<div class="deskApp"><p class="sub"><b>見ていた画面</b></p>${deskPages(loose)}</div>`:'',handHtml,(b.habits||[]).length?`<p class="sub">習慣 ${b.habits.map(escapeText).join('・')}</p>`:''].join('')
+ const more=[...(b.lines||[]).map(l=>`<p>${escapeText(l)}</p>`),doingHtml,apps,loose.length?`<div class="deskApp"><p class="sub"><b>見ていた画面</b></p>${deskPages(loose)}</div>`:'',handHtml,(b.habits||[]).length?`<p class="sub">習慣 ${b.habits.map(escapeText).join('・')}</p>`:''].join('')
  return `<details class="deskRow${b.kind==='離席'?' off':''}" data-desk-row="${i}"${i===sel?' open':''}><summary><i style="background:${deskColor(b.kind)}"></i><span class="num">${hm(b.s)}–${hm(b.e)}</span><b>${escapeText(b.title)}</b>${tags}</summary>${more||'<p class="sub">詳しい記録はありません</p>'}</details>`
 }
 function deskBlocks(list,sel){
@@ -149,10 +160,15 @@ function deskDonut(title,entries,center){
  return `<div class="deskPie"><div class="row"><b>${escapeText(title)}</b></div><div class="deskPieBody"><svg viewBox="0 0 120 120" class="deskDonut" role="img" aria-label="${escapeText(title)}">${arcs}<text x="60" y="${total>=60?50:56}" class="dc1">${escapeText(center[0])}</text>${(total>=60?[Math.floor(total/60)+"時間",total%60?total%60+"分":""]:[duration(total)]).map((t,k)=>`<text x="60" y="${(total>=60?67:74)+k*16}" class="dc2">${t}</text>`).join("")}</svg><ul class="deskPieList">${list}</ul></div></div>`
 }
 function deskShares(p){
- const pc=(p?.tracks||[]).find(t=>t.kind==='category'&&!deskIsHand(t))
+ const tr=p?.tracks||[]
+ const pc=tr.find(t=>t.key==='pc')||tr.find(t=>t.kind==='category'&&!deskIsHand(t)&&!deskIsDoing(t))
  const c=new Map()
  for(const [s,e,v] of pc?.segs||[])c.set(v,(c.get(v)||0)+Math.max(0,Math.min(e,DESK.end)-Math.max(s,DESK.start)))
- const out=[deskDonut('PCで何をしていたか',[...c].map(([k,m])=>[k,k,Math.round(m)]),['PC'])]
+ // 行動（手元とPCの突き合わせ）。payload.doing.minutes、無ければ行動の行の合計。不明は出さない
+ let dm=deskPairs(p?.doing?.minutes).map(([k,m])=>[String(k),deskNum(m)])
+ if(!dm.length){const h=new Map();for(const [s,e,v] of deskDoingTrack(p)?.segs||[])h.set(v,(h.get(v)||0)+Math.max(0,e-s));dm=[...h]}
+ dm=dm.filter(([k])=>k!=='不明')
+ const out=[dm.length?deskDonut('手元とPCで何をしていたか',dm.map(([k,m])=>[k,DESK_DOING_SHORT[k]||k,Math.round(m)]),['行動']):'',deskDonut('PCで何をしていたか',[...c].map(([k,m])=>[k,k,Math.round(m)]),['PC'])]
  const ht=deskHandTrack(p),ho=deskHandObj(p)
  let hand=deskPairs(ho?ho.minutes:p?.hand??p?.hands).map(([k,m])=>[deskHandKey(String(k)),deskNum(m)])
  if(!hand.length&&ht){const h=new Map();for(const [s,e,v] of ht.segs||[])h.set(deskHandKey(v),(h.get(deskHandKey(v))||0)+Math.max(0,e-s));hand=[...h]}
